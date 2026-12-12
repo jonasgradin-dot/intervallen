@@ -81,34 +81,33 @@ details summary{cursor:pointer;list-style-position:outside}.res-card li{margin:8
     <div class="sum" id="sum"></div>
     <button class="go" id="start">Starta passet</button>
   </div>
-  <div class="card"><h2>Musik</h2><div class="seg" id="msrc"><button data-v="egen">Appens låtar</button><button data-v="sp">Spotify</button></div>
-  <div id="own-box"><div class="chips" id="songs"></div><p class="mut" id="song-info"></p><button id="preview">▶ Provlyssna</button></div>
-  <div id="sp-box" hidden>
+  <div class="card"><h2>Musik från Spotify</h2><div class="seg" id="msrc" hidden style="display:none"><button data-v="egen">Appens låtar</button><button data-v="sp">Spotify</button></div>
+  <div id="own-box" hidden style="display:none"><div class="chips" id="songs"></div><p class="mut" id="song-info"></p><button id="preview">▶ Provlyssna</button></div>
+  <div id="sp-box">
    <p id="sp-status" style="margin:14px 0 10px"></p>
-   
-   
-   <details id="sp-adv" style="margin-top:16px"><summary style="font-weight:600;cursor:pointer;min-height:44px;display:flex;align-items:center"><span id="sp-advt">Sänk musiken automatiskt i vilan</span><span class="mut" style="margin-left:auto;font-weight:400">valfritt ▾</span></summary>
-    <p class="mut" id="sp-frame" hidden><b>Obs:</b> det här fungerar bara när appen öppnas från din GitHub-sida, inte i förhandsvisningen i Claude.</p>
-    <div id="sp-setup">
-     <p class="mut" style="margin:6px 0 10px">Kräver Spotify Premium och en engångsinställning på några minuter:</p>
+   <p class="mut" id="sp-frame" hidden><b>Obs:</b> Spotify fungerar bara när appen öppnas från din GitHub-sida, inte i förhandsvisningen i Claude.</p>
+   <div id="sp-setup">
+    <button class="spgo" id="sp-login" style="width:100%;border:0">Logga in med Spotify</button>
+    <div id="sp-cfg" hidden style="margin-top:14px">
+     <p class="mut" style="margin:0 0 8px">Engångsinställning (görs bara en gång):</p>
      <ol class="mut" style="padding-left:20px;margin:0 0 12px">
       <li>Skapa en app på <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a> (kryssa i <i>Web API</i>) med den här Redirect URI:<br><code id="sp-uri"></code></li>
-      <li>Klistra in appens Client ID och tryck Anslut.</li>
+      <li>Klistra in appens Client ID här och tryck Logga in.</li>
      </ol>
      <label for="sp-cid">Client ID</label><input id="sp-cid" autocomplete="off" spellcheck="false" autocapitalize="off">
-     <div class="row"><button id="sp-login">Anslut</button></div>
+     <div class="row"><button id="sp-cfgok">Logga in</button></div>
     </div>
-    <div id="sp-on" hidden>
-     <p id="sp-who" class="mut"></p>
-     <label for="sp-pl">Spellista</label><select id="sp-pl"></select>
-     <label style="margin-top:14px">I vilan</label><div class="seg" id="sp-rest"><button data-v="vol">Sänk</button><button data-v="pause">Pausa</button><button data-v="keep">Oförändrat</button></div>
-     <label for="sp-vr" style="margin-top:12px">Volym i vila: <span id="sp-vrv"></span></label><input type="range" id="sp-vr" min="0" max="100" step="5">
-     <div id="sp-devw" hidden><label style="margin-top:12px">Spela på</label><div class="chips" id="sp-devs" style="margin-top:6px"></div></div><p class="mut" id="sp-dev"></p>
-     <div class="row"><button id="sp-test">▶ Testa</button><button id="sp-out">Koppla från</button></div>
-    </div>
-   </details>
+    <p class="mut" style="margin-top:12px">Eller <a href="spotify:" id="sp-app">öppna Spotify-appen</a> och starta musiken själv.</p>
+   </div>
+   <div id="sp-on" hidden>
+    <label for="sp-pl">Musik</label><select id="sp-pl"></select>
+    <label style="margin-top:14px">I vilan</label><div class="seg" id="sp-rest"><button data-v="vol">Sänk</button><button data-v="pause">Pausa</button><button data-v="keep">Oförändrat</button></div>
+    <label for="sp-vr" style="margin-top:12px">Volym i vila: <span id="sp-vrv"></span></label><input type="range" id="sp-vr" min="0" max="100" step="5">
+    <div id="sp-devw" hidden><label style="margin-top:12px">Spela på</label><div class="chips" id="sp-devs" style="margin-top:6px"></div></div><p class="mut" id="sp-dev"></p>
+    <div class="row"><button id="sp-test">▶ Testa</button><button id="sp-out">Logga ut</button></div>
+   </div>
    <p class="mut" id="sp-msg" aria-live="polite"></p>
-  </div><p class="mut" style="font-size:13px;margin-top:12px">Samplade klipp via chosic.com: J.S. Bach – Air ur Orkestersvit nr 3 (The USAF Strings, används som vilomusik) · W.A. Mozart – Serenad i G-dur · W.A. Mozart – Symfoni nr 40, I. Molto Allegro (Czech National Symphony Orchestra) · PeriTune – Bygone Era (peritune.com, CC BY 4.0) · Keys of Moon – Thunder Unison · Alex-Productions – Legendary Epic Heroic. Övrig musik är egna kompositioner.</p></div>
+  </div></div>
   <details class="card res-card"><summary><h2 style="display:inline">Vad säger forskningen?</h2></summary>
     <ul>
       <li><b>4×4 min</b> (Helgerud m.fl. 2007): fyra minuter på 90–95 % av maxpuls med tre minuters lugn jogg höjde syreupptaget mer än lugn distans- och tröskelträning med lika mycket totalt arbete. 15/15 gav en liknande effekt.</li>
@@ -216,7 +215,7 @@ th{font-size:13px;color:var(--mut);font-weight:600}
     <div class="btns"><button class="klar tap" id="r-tap">+100 m</button><button class="klar" id="r-klar" hidden>KLAR</button></div>
     <div class="dist" id="r-dist" hidden><div style="flex:1"><label for="r-m" id="r-ml">Hur långt sprang du? (meter)</label><input id="r-m" type="number" inputmode="numeric"></div><button id="r-ms">Räkna</button></div>
     <div class="ctl"><button id="r-pause">Paus</button><button id="r-skip">Hoppa över</button></div><div class="marks" id="r-mk">Varvknapp, markering var <button data-m="50">50</button><button data-m="100">100</button><button data-m="200">200</button><button data-m="400">400</button> m</div>
-    <div class="vol"><label for="r-vol" style="color:#fff;font-size:13px">Musikvolym</label><input id="r-vol" type="range" min="0" max="1" step="0.05"></div>
+    <div class="vol" hidden style="display:none"><label for="r-vol" style="color:#fff;font-size:13px">Musikvolym</label><input id="r-vol" type="range" min="0" max="1" step="0.05"></div>
   </div>
   <div class="fin" id="r-fin" hidden></div>
   <div class="reps" id="r-reps"></div>
@@ -307,7 +306,7 @@ $$('.tabs button').forEach(b=>b.onclick=()=>{$$('.tabs button').forEach(x=>x.set
 let AC=null,wake=null;
 function ensureAudio(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume()}catch(e){}try{speechSynthesis.getVoices()}catch(e){}}
 function beep(f,d){f=f||660;d=d||.15;if(AC)try{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+.01;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.28,t+.01);g.gain.exponentialRampToValueAtTime(.0005,t+d);g.gain.linearRampToValueAtTime(0,t+d+.02);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.05)}catch(e){}try{navigator.vibrate&&navigator.vibrate(Math.round(d*1000))}catch(e){}}
-function speak(t){$('#r-msg').textContent=t;if(!opt.voice)return;if(R&&R.hold){R.hold=0;setTimeout(()=>{if(R&&!R.pausedAt)speak(t)},1400);return}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='sv-SE';u.rate=1.05;const v=speechSynthesis.getVoices().find(v=>/^sv/i.test(v.lang));if(v)u.voice=v;u.onstart=()=>duck(.3);u.onend=u.onerror=()=>duck(1);speechSynthesis.speak(u)}catch(e){}}
+function speak(t){$('#r-msg').textContent=t;if(!opt.voice)return;if(R&&R.hold){R.hold=0;setTimeout(()=>{if(R&&!R.pausedAt)speak(t)},1400);return}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='sv-SE';u.rate=1.05;const v=speechSynthesis.getVoices().find(v=>/^sv/i.test(v.lang));if(v)u.voice=v;u.onstart=()=>{DK.sp=1;duckTick()};u.onend=u.onerror=()=>{DK.sp=0;duckTick()};DK.spT=performance.now();duckTick();speechSynthesis.speak(u)}catch(e){}}
 async function lockWake(){try{wake=await navigator.wakeLock.request('screen')}catch(e){}}
 const PEP=['Bra steg, håll formen!','Avslappnade axlar, aktiva armar.','Du äger det här!','Andas, håll rytmen.','Stark nu, hela vägen in!','Snyggt jobbat, fortsätt så.'];
 const pep=()=>PEP[Math.floor(Math.random()*PEP.length)];
@@ -701,9 +700,8 @@ function scheduleArc(c,dest,SG,w,e,t,r){const bar=(SG.spbar||16)*SG.sx/r,ev=arcE
  ev.forEach(x=>{if(x.length==2&&SG.ones[x[1]]&&x[0]>=e-.01&&x[0]<w.work+.5){const s=c.createBufferSource();s.buffer=SG.ones[x[1]];s.playbackRate.value=r;s.connect(inp);s.start(t+x[0]-e);parts.push(s)}});
  return parts}
 async function preRender(){if(!OAC||MB.busy||MB.ready)return MB.q;MB.busy=1;MB.q=(MB.q||Promise.resolve()).then(async()=>{try{
- MB.C=await loopRender(32*SC,drawCalm,.42);try{if(!MB.noFiles)MB.air=nrm(await decFile('audio/air.mp3'),.4)}catch(e){}
  try{MB.b1=nrm(await decB64(BELL_SMALL),.34);MB.b2=nrm(await decB64(BELL_BIG),.95);MB.real=1}catch(x){MB.b1=await oneRender(2.6,c=>drawBell(c,false),.32);MB.b2=await oneRender(8,c=>drawBell(c,true),.92)}
- const ord=songOrder();await renderSong(ord[0]);MB.ready=true;if(R)mPhase();if(ord[1])queueSong(ord[1])}catch(e){MB.err=String(e)}MB.busy=0});return MB.q}
+ MB.ready=true;if(R)mPhase()}catch(e){MB.err=String(e)}MB.busy=0});return MB.q}
 setTimeout(preRender,300);
 function mInit(){if(MP.mg||!AC)return;MP.mg=AC.createGain();MP.mg.gain.value=opt.vol;MP.dk=AC.createGain();MP.dk.connect(MP.mg);MP.mg.connect(AC.destination);preRender()}
 function loopSrc(buf,vol,fade,t0,off){const t=t0||AC.currentTime,s=AC.createBufferSource(),g=AC.createGain();s.buffer=buf;s.loop=true;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+fade);s.connect(g);s.start(t,(off||0)%buf.duration);return{s,g}}
@@ -735,7 +733,17 @@ function mSet(mode){if(!MP.mg||!MB.ready)return;
 function mPhase(){if(opt.src=='sp'){mSet('');spPhase();return}if(!R||R.pausedAt||!opt.music){mSet('');return}const s=R.st[R.i];if(!s||!MP.mg||!MB.ready)return;if(s.k=='work')startBeat(el());else mSet('C')}
 function mEnd(){if(opt.src=='sp')return spEnd();fadeTo(MP.B,.12,1.5)}
 function duck(v){try{MP.dk&&MP.dk.gain.setTargetAtTime(v,AC.currentTime,.08)}catch(e){}}
-function bell(t,big){try{navigator.vibrate&&navigator.vibrate(big?[400,100,400]:60)}catch(e){}if(!MB.ready||!AC)return;
+
+/* Sänk musiken när coachen pratar, under nedräkning och när klockorna slår */
+const DK={on:false,sp:0,spT:0,bellT:0};
+function duckWant(){if(!R||R.pausedAt)return false;const T=performance.now();
+ let sp=DK.sp;try{sp=sp||speechSynthesis.speaking||speechSynthesis.pending}catch(e){}
+ if(sp&&opt.voice)return true;if(opt.voice&&T-DK.spT<700)return true;if(T-DK.bellT<2600)return true;
+ const s=R.st[R.i];if(!s||!s.dur)return false;const left=s.dur-el(),nx=R.st[R.i+1];
+ if(s.k=='work'&&(!nx||nx.k!='work')&&left<=5.4)return true;if(nx&&nx.k=='work'&&s.k!='work'&&left<=3.4)return true;return false}
+function duckTick(){const d=duckWant();if(d===DK.on)return;DK.on=d;duck(d?.22:1);
+ if(opt.src=='sp'&&SP.tok&&SP.playing&&SP.supVol){const[w,v]=spWant();if(w=='play'&&v!=null)spQ(()=>spVol(d?Math.round(v*.3):v))}}
+function bell(t,big){if(big)DK.bellT=performance.now();try{navigator.vibrate&&navigator.vibrate(big?[400,100,400]:60)}catch(e){}if(!MB.ready||!AC)return;
  if(big)fadeTo(MP.B,0,.05);const s=AC.createBufferSource();s.buffer=big?MB.b2:MB.b1;if(MB.real)s.playbackRate.value=big?.92:1.15;s.connect(AC.destination);s.start(t)}
 function renderSongs(){$('#songs').innerHTML=`<button data-s="mix" class="${opt.song=='mix'?'on':''}">Blanda</button>`+SONGS.map(x=>`<button data-s="${x.id}" class="${opt.song==x.id?'on':''}">${esc(x.name)} <span class="mut">${x.bpm}</span></button>`).join('');
  const d=SONGS.find(x=>x.id==opt.song);$('#song-info').textContent=d?d.info+' · '+d.bpm+' BPM. Egen komposition.':'Byter låt varje intervall. Sex egna låtar i olika stilar (160–170 BPM), var och en med egen uppbyggnad, plus originalet Flow.'}
@@ -753,14 +761,15 @@ $('#r-music').textContent='Musik: '+(opt.music?'på':'av');
 $('#r-vol').value=opt.vol;$('#r-vol').addEventListener('input',e=>{opt.vol=+e.target.value;LS.set('ic_opt',opt);try{MP.mg&&MP.mg.gain.setTargetAtTime(opt.vol,AC.currentTime,.05)}catch(x){}});
 
 /* ---------- Spotify (fjärrstyr Spotify-appen via Web API, PKCE-inloggning) ---------- */
-opt.src=opt.src||'egen';opt.sp={pl:'',shuf:true,rest:'vol',vw:100,vr:35,dev:'',...(opt.sp||{}),link:''};
+opt.src='sp';opt.sp={pl:'',shuf:true,rest:'vol',vw:100,vr:35,dev:'',...(opt.sp||{}),link:''};
 const SP={tok:LS.get('ic_sp',null),cid:LS.get('ic_spcid',''),dev:null,vol:null,supVol:true,playing:false,started:false,q:Promise.resolve(),pls:[],name:''};
 const SP_SC='user-read-playback-state user-modify-playback-state playlist-read-private playlist-read-collaborative user-read-private';
 const spUri=()=>location.origin+location.pathname;
 const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 function spMsg(t){$('#sp-msg').textContent=t||''}
 function spSave(){LS.set('ic_sp',SP.tok)}
-async function spLogin(){const cid=$('#sp-cid').value.trim();if(!/^[0-9a-f]{32}$/i.test(cid)){spMsg('Client ID ska vara 32 tecken (siffror och a–f).');return}
+const SP_CID='';/* Fyll i ditt Client ID här så slipper alla användare engångsinställningen */
+async function spLogin(){const cid=SP_CID||$('#sp-cid').value.trim()||SP.cid;if(!/^[0-9a-f]{32}$/i.test(cid)){spMsg('Client ID ska vara 32 tecken (siffror och a–f).');return}
  SP.cid=cid;LS.set('ic_spcid',cid);
  if(!window.crypto||!crypto.subtle){spMsg('Inloggning kräver https – öppna appen från din GitHub-sida.');return}
  const v=b64u(crypto.getRandomValues(new Uint8Array(48)));try{localStorage.setItem('ic_spv',v)}catch(e){}
@@ -809,13 +818,13 @@ function spWant(){if(!R||R.pausedAt||!opt.music)return['pause'];const s=R.st[R.i
  return['play',SP.supVol?Math.max(S.vr,Math.round((S.vr+S.vw)/2)):S.vw]}
 function spPhase(){if(!SP.tok){if(R)$('#r-song').textContent=opt.music?'♪ Din musik i Spotify':'';return}const[w,v]=spWant();
  if(R)$('#r-song').textContent=w=='play'?'♪ Spotify'+(SP.name?' · '+SP.name:''):opt.music?'♪ Spotify pausad':'';
- spQ(async()=>{if(w=='pause')return spPause();if(!SP.dev)await spDevices();if(v!=null)await spVol(v);await spPlay()})}
-function spEnd(){if(!SP.tok||!SP.playing)return;spQ(()=>spVol(Math.round(opt.sp.vw*.3)))}
+ spQ(async()=>{if(w=='pause')return spPause();if(!SP.dev)await spDevices();if(v!=null)await spVol(DK.on?Math.round(v*.3):v);await spPlay()})}
+function spEnd(){return;if(!SP.tok||!SP.playing)return;spQ(()=>spVol(Math.round(opt.sp.vw*.3)))}
 function spStop(){SP.started=false;if(SP.playing)spQ(spPause);try{navigator.audioSession&&(navigator.audioSession.type='auto')}catch(e){}}
 function spSession(){try{if(navigator.audioSession)navigator.audioSession.type=opt.src=='sp'?'ambient':'auto'}catch(e){}}
-async function spLoadPl(){try{const me=await spApi('GET','/me').catch(()=>null);SP.who=me?(me.display_name||me.id):'';$('#sp-who').textContent='';spStatus();
+async function spLoadPl(){try{const me=await spApi('GET','/me').catch(()=>null);SP.who=me?(me.display_name||me.id):'';spStatus();
   const j=await spApi('GET','/me/playlists?limit=50');SP.pls=(j&&j.items||[]).filter(Boolean);
-  $('#sp-pl').innerHTML='<option value="">Fortsätt det som spelades senast</option>'+SP.pls.map(p=>`<option value="${esc(p.uri)}">${esc(p.name)}</option>`).join('');
+  $('#sp-pl').innerHTML='<option value="">Det jag lyssnade på senast</option>'+SP.pls.map(p=>`<option value="${esc(p.uri)}">${esc(p.name)}</option>`).join('');
   $('#sp-pl').value=opt.sp.pl;spName()}catch(e){spMsg(spErr(e))}
  spDevices().catch(()=>{}).then(spStatus)}
 function spName(){const p=SP.pls.find(p=>p.uri==opt.sp.pl);SP.name=opt.sp.link?'din spellista':p?p.name:''}
@@ -825,8 +834,8 @@ function spUI(){const sp=opt.src=='sp';$$('#msrc button').forEach(b=>b.classList
  $$('#sp-rest button').forEach(b=>b.classList.toggle('on',b.dataset.v==opt.sp.rest));
  $('#sp-vr').value=opt.sp.vr;$('#sp-vrv').textContent=opt.sp.vr+' %';spSession()}
 const spSet=()=>{LS.set('ic_opt',opt);spUI()};
-$('#msrc').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v=='sp')spOpenApp();opt.src=b.dataset.v;if(opt.src!='sp')spStop();else if(PV)stopPV(.2);spSet();if(opt.src=='sp'&&SP.tok&&!SP.pls.length)spLoadPl();if(R)mPhase()});
-$('#sp-login').onclick=spLogin;
+$('#msrc').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;opt.src=b.dataset.v;if(opt.src!='sp')spStop();else if(PV)stopPV(.2);spSet();if(opt.src=='sp'&&SP.tok&&!SP.pls.length)spLoadPl();if(R)mPhase()});
+$('#sp-login').onclick=()=>{if(SP_CID||SP.cid)spLogin();else{$('#sp-cfg').hidden=false;$('#sp-cid').focus()}};$('#sp-cfgok').onclick=spLogin;
 $('#sp-out').onclick=()=>{spStop();SP.tok=null;spSave();spMsg('');spUI()};
 $('#sp-pl').onchange=e=>{opt.sp.pl=e.target.value;SP.started=false;spName();spSet()};
 
@@ -843,10 +852,10 @@ $('#sp-test').onclick=()=>{if(R)return;spMsg('Spelar på intervallvolym…');SP.
 spUI();spReturn().then(()=>{spUI();if(SP.tok&&opt.src=='sp')spLoadPl()});
 
 function spRemote(){return !!(SP.tok&&SP.devs&&SP.devs.length)}
-function spStatus(){const e=$('#sp-status');if(!e)return;$('#sp-advt').textContent=SP.tok?'Inställningar för Spotify':'Sänk musiken automatiskt i vilan';
- if(SP.tok&&SP.devs&&SP.devs.length)e.innerHTML='<b>✓ Inloggad på Spotify</b>'+(SP.who?' som '+esc(SP.who):'')+'. Musiken startar av sig själv när du startar passet och sänks i vilan.';
- else if(SP.tok)e.innerHTML='<b>✓ Inloggad på Spotify</b>'+(SP.who?' som '+esc(SP.who):'')+', . Tryck på <b>Spotify</b> ovan så öppnas appen – välj musik, tryck play och kom tillbaka hit och starta passet.';
- else e.innerHTML='Tryck på <b>Spotify</b> ovan så öppnas appen. Välj musik, tryck play och kom tillbaka hit och starta passet – coachens röst och kyrkklockorna hörs ovanpå din musik.'}
+function spStatus(){const e=$('#sp-status');if(!e)return;const who=SP.who?' som '+esc(SP.who):'';
+ if(SP.tok&&SP.devs&&SP.devs.length)e.innerHTML=`<b>✓ Inloggad på Spotify</b>${who}. Musiken startar när du trycker <b>Starta passet</b>, sänks i vilan och pausas när du pausar.`;
+ else if(SP.tok)e.innerHTML=`<b>✓ Inloggad på Spotify</b>${who}. Spotify-appen är inte igång just nu, så den öppnas när du startar passet – gå sedan tillbaka hit så startar musiken.`;
+ else e.innerHTML='Logga in med Spotify en gång, så startar din musik först när du trycker <b>Starta passet</b> och sänks automatiskt i vilan. Kräver Spotify Premium.'}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&opt.src=='sp'&&SP.tok)spDevices().catch(()=>{}).then(()=>{spStatus();if(R&&SP.dev)spPhase()})});
 function spLinkUrl(){const m=(opt.sp.link||'').match(/(playlist|album)\/([A-Za-z0-9]+)/);return m?`spotify:${m[1]}:${m[2]}`:'spotify:'}
 function spOpenApp(){const u=spLinkUrl();try{const a=document.createElement('a');a.href=u;a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}catch(e){try{location.href=u}catch(x){}}}
@@ -855,33 +864,38 @@ function spOpenApp(){const u=spLinkUrl();try{const a=document.createElement('a')
 let R=null;
 const now=()=>performance.now();
 const el=()=>((R.pausedAt||now())-R.t0)/1000;
-function start(){const spDirect=opt.src=='sp'&&!spRemote();
- readForm();ensureAudio();mInit();if(PV)stopPV(.2);SP.started=spDirect;SP.playing=spDirect;if(!spDirect)SP.dev=null;spSession();$('#r-spot').hidden=!spDirect;const st=buildSteps(cur);if(!st.length)return;
+function start(){const spOn=opt.src=='sp'&&!!SP.tok,spNoDev=spOn&&!spRemote();
+ readForm();ensureAudio();mInit();if(PV)stopPV(.2);SP.started=false;SP.playing=false;SP.dev=null;spSession();$('#r-spot').hidden=!(opt.src=='sp'&&(!spOn||spNoDev));const st=buildSteps(cur);if(!st.length)return;
  R={ph:{},w:{...cur},st,i:-1,t0:0,pausedAt:0,fired:{},res:[],fb:'',begin:now(),pauseTot:0,date:new Date()};
  lockWake();if(opt.gps&&!G.on)gpsOn();$('#run').hidden=false;$('#r-live').hidden=false;$('#r-fin').hidden=true;document.body.style.overflow='hidden';$('#r-reps').innerHTML='';
- beep(880,.3);next();R.tm=setInterval(tick,100)}
+ beep(880,.3);next();R.tm=setInterval(tick,100);if(spNoDev)spOpenApp()}
 function recordStep(){if(!R||R.i<0||R.i>=R.st.length)return;const k=R.st[R.i].k;if(k!='work')R.ph[k]=(R.ph[k]||0)+repDist()}
 function next(){recordStep();R.i++;if(R.i>=R.st.length)return finish();R.t0=now();R.d0=G.dist;R.tapT=0;R.tapM=0;R.live=0;R.pausedAt=0;R.fired={};announce(R.st[R.i]);mPhase();render()}
 function once(k){if(R.fired[k])return false;R.fired[k]=1;return true}
 function label(s){const w=R.w,S=w.sets||1;if(s.k=='warm')return'Uppvärmning';if(s.k=='cool')return'Nedvarvning';if(s.k=='rest')return s.long?'Serievila':'Vila';
  return S>1?`Serie ${s.set}/${S} · ${s.r} av ${w.reps}`:`Intervall ${s.n} av ${w.reps}`}
+function workInfo(s,short,nohint){const w=R.w,S=w.sets||1,T=S*w.reps,last=s.n==T&&T>1;
+ const hint={v44:'Hårt men jämnt.',l8:'Kontrollerat, så hårt du kan hålla jämnt.',s3015:'Snabbt!',s4515:'Snabbt men jämnt!',s1515:'Snabbt!',b102030:'Börja lugnt.'}[w.kind]||'';
+ if(short)return(last?'Sista intervallen! ':'')+'Kör! '+hint;
+ if(w.segs)return(last?'sista blocket':(S>1?`block ${s.set} av ${S}`:`block ${s.n} av ${T}`))+', trettio lugnt, tjugo högt, tio spurt';
+ if(w.work<=45)return last?'sista intervallen':s.first?(S>1?`serie ${s.set} av ${S}, `:'')+`${w.reps} gånger ${sayT(w.work)}`+(w.rest?` med ${sayT(w.rest)} vila`:''):`intervall ${s.n} av ${T}`;
+ return(last?'sista intervallen, ':`intervall ${s.n} av ${T}, `)+sayT(s.dur)+(w.pace?`, tempo ${sayP(w.pace)}`:'')+(nohint?'':'. '+hint)}
+function goSignal(){try{speechSynthesis.cancel()}catch(e){}DK.sp=0;try{navigator.vibrate&&navigator.vibrate([600])}catch(e){}beep(1320,.7);setTimeout(()=>beep(1760,.5),180)}
 function announce(s){const w=R.w,S=w.sets||1,T=S*w.reps,fb=R.fb?R.fb+' ':'';R.fb='';let t;
  const hint={v44:'Hårt men jämnt.',l8:'Kontrollerat, så hårt du kan hålla jämnt.',s3015:'Snabbt!',s4515:'Snabbt men jämnt!',s1515:'Snabbt!',b102030:'Börja lugnt.'}[w.kind]||'Kör!';
- if(s.k=='warm')t=`Uppvärmning, ${sayT(s.dur)}. Börja lugnt och öka successivt.`;
- else if(s.k=='work'){beep(990,.45);const last=s.n==T&&T>1?'Sista intervallen! ':'';
-  if(w.segs)t=s.first?last+(S>1?`Block ${s.set} av ${S}. `:'')+`Fem minuter: trettio lugnt, tjugo högt, tio spurt. Lugnt tempo.`:last+'Lugnt tempo.';
-  else if(w.work<=45&&!s.first)t=last+'Kör!';
-  else if(w.work<=45)t=last+(S>1?`Serie ${s.set} av ${S}. `:'')+`${w.reps} gånger ${sayT(w.work)}`+(w.rest?` med ${sayT(w.rest)} vila`:'')+'. '+hint;
-  else t=last+`Intervall ${s.n} av ${T}, ${sayT(s.dur)}`+(w.pace?`, tempo ${sayP(w.pace)}`:'')+'. '+hint}
+ if(s.k=='warm'){$('#r-msg').textContent=`Uppvärmning ${sayT(s.dur)}. Börja lugnt och öka successivt.`;return}
+ else if(s.k=='work'){goSignal();$('#r-msg').textContent=workInfo(s,1);return}
  else if(s.k=='rest'){if(s.dur<=20&&!s.long)t='Vila.';else t=fb+(s.long?`Serievila ${sayT(s.dur)}. Gå eller jogga lugnt.`:`Vila ${sayT(s.dur)}. Lugn jogg.`)+(s.n>=T/2&&s.n<T-1&&(s.long||S==1)?' Mer än halvvägs!':'')}
  else t=fb+`Alla intervaller klara! Nedvarvning, ${sayT(s.dur)}, lugn jogg.`;
  if(s.k=='rest'&&s.dur<=20&&!s.long&&fb){speak(t);$('#r-msg').textContent=fb}else speak(s.k=='work'&&fb&&w.work>45?fb+t:t)}
-function tick(){if(!R||R.pausedAt)return;const s=R.st[R.i],e=el();
+function tick(){if(!R||R.pausedAt){if(DK.on)duckTick();return}duckTick();const s=R.st[R.i],e=el();
  if(s.dur){const left=s.dur-e;
   if(s.k=='work'&&R.w.segs){let acc=0;R.w.segs.forEach((g,j)=>{if(j&&e>=acc&&once('g'+j)){beep(j==2?1200:880,.2);speak(g[1]);$('#r-s').textContent=g[1]}acc+=g[0]})}
   if(s.k=='work'&&!R.w.segs&&s.dur>=60&&e>=s.dur/2&&once('h'))speak('Halvvägs. '+pep());
   if(s.k=='work'&&s.dur>=120&&e>=s.dur*.8&&left>12&&once('p'))speak(pep());
-  if(s.dur>=25&&!(s.k=='work'&&R.w.segs)&&left<=10&&once('10'))speak(s.k=='rest'?`Tio sekunder. Gör dig redo för intervall ${s.n+1}.`:s.k=='work'?'Tio sekunder kvar, håll i!':'Tio sekunder kvar.');
+  {const nw=R.st[R.i+1];if(nw&&nw.k=='work'&&s.k!='work'&&s.dur>=20&&left<=14&&e>=5&&once('pre'))speak('Snart '+workInfo(nw,0,1)+'.');
+   else if(s.k=='work'&&s.dur>=25&&!R.w.segs&&left<=10&&once('10'))speak('Tio sekunder kvar, håll i!');
+   else if(s.k=='cool'&&s.dur>=25&&left<=10&&once('10'))speak('Tio sekunder kvar.')}
   const nx=R.st[R.i+1],eb=s.k=='work'&&(!nx||nx.k!='work');
   if(eb){if(left<=5&&once('fd')){if(opt.music)mEnd();try{speechSynthesis.cancel()}catch(e){}}[5,4,3,2,1].forEach(n=>{if(left<=n&&once('c'+n))bell(AC.currentTime,false)})}
   else [3,2,1].forEach(n=>{if(left<=n&&once('b'+n))beep(660,.12)});

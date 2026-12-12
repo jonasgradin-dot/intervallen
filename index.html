@@ -306,7 +306,8 @@ $$('.tabs button').forEach(b=>b.onclick=()=>{$$('.tabs button').forEach(x=>x.set
 let AC=null,wake=null;
 function ensureAudio(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume()}catch(e){}try{speechSynthesis.getVoices()}catch(e){}}
 function beep(f,d){f=f||660;d=d||.15;if(AC)try{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+.01;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.28,t+.01);g.gain.exponentialRampToValueAtTime(.0005,t+d);g.gain.linearRampToValueAtTime(0,t+d+.02);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.05)}catch(e){}try{navigator.vibrate&&navigator.vibrate(Math.round(d*1000))}catch(e){}}
-function speak(t){$('#r-msg').textContent=t;if(!opt.voice)return;if(R&&R.hold){R.hold=0;setTimeout(()=>{if(R&&!R.pausedAt)speak(t)},1400);return}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='sv-SE';u.rate=1.05;const v=speechSynthesis.getVoices().find(v=>/^sv/i.test(v.lang));if(v)u.voice=v;u.onstart=()=>{DK.sp=1;duckTick()};u.onend=u.onerror=()=>{DK.sp=0;duckTick()};DK.spT=performance.now();duckTick();speechSynthesis.speak(u)}catch(e){}}
+function speak(t){$('#r-msg').textContent=t;if(!opt.voice)return;if(R&&R.hold){R.hold=0;setTimeout(()=>{if(R&&!R.pausedAt)speak(t)},1400);return}if(typeof SP!='undefined'&&opt.src=='sp'&&SP.tok&&SP.playing&&SP.supVol&&!DK.on){DK.spT=performance.now()+800;duckTick();setTimeout(()=>{if(R&&!R.pausedAt)speakNow(t)},800);return}speakNow(t)}
+function speakNow(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='sv-SE';u.rate=1.05;const v=speechSynthesis.getVoices().find(v=>/^sv/i.test(v.lang));if(v)u.voice=v;u.onstart=()=>{DK.sp=1;duckTick()};u.onend=u.onerror=()=>{DK.sp=0;duckTick()};DK.spT=performance.now();duckTick();speechSynthesis.speak(u)}catch(e){}}
 async function lockWake(){try{wake=await navigator.wakeLock.request('screen')}catch(e){}}
 const PEP=['Bra steg, håll formen!','Avslappnade axlar, aktiva armar.','Du äger det här!','Andas, håll rytmen.','Stark nu, hela vägen in!','Snyggt jobbat, fortsätt så.'];
 const pep=()=>PEP[Math.floor(Math.random()*PEP.length)];
@@ -740,8 +741,8 @@ function duckWant(){if(!R||R.pausedAt)return false;const T=performance.now();
  let sp=DK.sp;try{sp=sp||speechSynthesis.speaking||speechSynthesis.pending}catch(e){}
  if(sp&&opt.voice)return true;if(opt.voice&&T-DK.spT<700)return true;if(T-DK.bellT<2600)return true;
  const s=R.st[R.i];if(!s||!s.dur)return false;const left=s.dur-el(),nx=R.st[R.i+1];
- if(s.k=='work'&&(!nx||nx.k!='work')&&left<=5.4)return true;if(nx&&nx.k=='work'&&s.k!='work'&&left<=3.4)return true;return false}
-function duckTick(){const d=duckWant();if(d===DK.on)return;DK.on=d;duck(d?.22:1);
+ if(s.k=='work'&&(!nx||nx.k!='work')&&left<=6.2)return true;if(nx&&nx.k=='work'&&s.k!='work'&&left<=4.2)return true;return false}
+function duckTick(){const d=duckWant();if(d===DK.on)return;DK.on=d;duck(d?.22:1);if(opt.src=='sp')try{navigator.audioSession&&(navigator.audioSession.type=d?'transient':'ambient')}catch(e){}
  if(opt.src=='sp'&&SP.tok&&SP.playing&&SP.supVol){const[w,v]=spWant();if(w=='play'&&v!=null)spQ(()=>spVol(d?Math.round(v*.3):v))}}
 function bell(t,big){if(big)DK.bellT=performance.now();try{navigator.vibrate&&navigator.vibrate(big?[400,100,400]:60)}catch(e){}if(!MB.ready||!AC)return;
  if(big)fadeTo(MP.B,0,.05);const s=AC.createBufferSource();s.buffer=big?MB.b2:MB.b1;if(MB.real)s.playbackRate.value=big?.92:1.15;s.connect(AC.destination);s.start(t)}

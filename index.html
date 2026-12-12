@@ -1,17 +1,17 @@
 <!DOCTYPE html>
 <html lang="sv"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Intervallcoach</title>
-<meta name="claude:search" content="En app för intervallträning i löpning med röstcoach, nedräkning och pip mellan intervaller och vila. Bygg pass på tid eller distans med måltempo, få feedback på varje intervall och räkna ut tempo, km/h och mellantider i en kalkylator. Fungerar som en löparklocka eller intervalltimer med träningslogg.">
+<title>Konditionscoach</title>
+<meta name="claude:search" content="En app för intervallträning i löpning med röstcoach, nedräkning och pip mellan intervaller och vila. Bygg pass på tid eller distans med måltempo, få feedback på varje intervall och spring en distans med fartcoach. Fungerar som en löparklocka eller intervalltimer med träningslogg.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: en tränare vid banan – kort, peppig, exakt.
    IDEA: friidrottsbanans tartan och resultattavlan på arenan.
    PICTURE: passet ritat som en banremsa; under passet en stor ring med tiden.
-   COLOUR and TYPE: tartanröd, vit, bläck; vila i blått. Barlow Condensed + Inter.
-   LAYOUT: en spalt, mobil först; flikar Pass / Kalkylator / Logg; helskärm under passet. */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#140d0b);--ink:light-dark(#1c1412,#f5efec);--mut:light-dark(#6e615b,#a99a91);--red:#c8452e;--redd:#a8361f;--red2:light-dark(#fcebe6,#2b1611);--blue:#2456c8;--blue2:light-dark(#e7eefc,#101b36);--line:light-dark(#e9e0dc,#34251f);--card:light-dark(#fff,#1c1311)}
+   COLOUR and TYPE: djup marinblå, korall för arbete, havsblått för vila, grön→röd nivåskala. Barlow Condensed + Inter.
+   LAYOUT: en spalt, mobil först; flikar Pass / Logg; helskärm under passet. */
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f9,#0f1621);--ink:light-dark(#18222f,#eaf0f7);--mut:light-dark(#5d6b7c,#93a1b3);--red:#ee5a45;--redd:#d4432f;--red2:light-dark(#fdece8,#3a1e1a);--blue:#2c7da0;--blue2:light-dark(#e4f1f6,#12283a);--line:light-dark(#e1e6ee,#263346);--card:light-dark(#fff,#172130);--navy:#14213d;--navy2:#1f3b63;--g:#2fae6e;--a:#e8a33d}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -23,7 +23,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
 input{font-size:16px;min-height:44px;width:100%;padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card)}
 label{display:block;font-size:13px;color:var(--mut);font-weight:600}
 .wrap{max-width:760px;margin:0 auto;padding:0 16px 48px}
-.card{border:1.5px solid var(--line);border-radius:18px;padding:18px;margin-top:16px;background:var(--card)}
+.card{border:1px solid var(--line);border-radius:20px;padding:18px;margin-top:16px;background:var(--card);box-shadow:0 1px 2px rgba(20,33,61,.04),0 6px 20px rgba(20,33,61,.05)}
 .mut{color:var(--mut);font-size:14px}
 [hidden]{display:none!important}
 .tp{display:flex;gap:6px;align-items:center}.tp button{min-width:48px;padding:0;font-size:24px;line-height:1}.tp select{flex:1;min-height:44px;font-size:18px;font-weight:600;text-align:center;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:inherit;padding:0 4px}.tp input{text-align:center;flex:1;padding:8px 2px;font-weight:600;font-size:18px}.tp span{font-size:13px;color:var(--mut)}
@@ -32,38 +32,55 @@ label{display:block;font-size:13px;color:var(--mut);font-weight:600}
 </style></head><body>
 
 <style>
-.top{background:var(--red) repeating-linear-gradient(180deg,transparent 0 30px,rgba(255,255,255,.55) 30px 32px);color:#fff;padding:22px max(5vw,16px) 0}
+.top{background:radial-gradient(120% 140% at 100% 0,rgba(238,90,69,.35),transparent 55%),linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;padding:22px max(5vw,16px) 0}
 .top h1{font-size:44px;letter-spacing:.5px}
+.top{position:relative;overflow:hidden}.top .topin,.top .tabs{position:relative;z-index:1}
+.face{position:absolute;z-index:0;top:0;right:max(8px,calc(50% - 400px));height:calc(100% - 6px);width:auto;opacity:.45;pointer-events:none;filter:grayscale(1)}
+.top h1,.top p{text-shadow:0 2px 10px rgba(20,33,61,.6)}
 .top p{margin:2px 0 14px;opacity:.95;font-size:15px}
 .tabs{display:flex;gap:6px;max-width:760px;margin:0 auto}
-.tabs button{border:0;border-radius:12px 12px 0 0;background:rgba(255,255,255,.18);color:#fff;flex:1}
+.tabs button{border:0;border-radius:14px 14px 0 0;background:rgba(255,255,255,.12);color:#fff;flex:1}
 .tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
 </style>
-<header class="top"><div style="max-width:760px;margin:0 auto"><h1>Intervallcoach</h1><p>Bygg passet, tryck start – coachen räknar ner, peppar och räknar ut ditt tempo.</p></div>
-<nav class="tabs" role="tablist"><button role="tab" data-tab="pass" aria-selected="true">Pass</button><button role="tab" data-tab="calc" aria-selected="false">Kalkylator</button><button role="tab" data-tab="log" aria-selected="false">Logg</button></nav></header>
+<header class="top"><img class="face" alt="" aria-hidden="true" src="data:image/webp;base64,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"><div class="topin" style="max-width:760px;margin:0 auto"><h1 id="top-h">Konditionscoach</h1><p id="top-t">Välj pass och tryck start.</p></div>
+<nav class="tabs" role="tablist"><button role="tab" data-tab="pass" aria-selected="true">Pass</button><button role="tab" data-tab="log" aria-selected="false">Logg</button></nav></header>
 
 <style>
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .chips button{border-radius:999px;font-size:15px}
-.chips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips button.on{background:var(--navy2);color:#fff;border-color:var(--navy2)}
 .spgo{display:flex;align-items:center;justify-content:center;min-height:52px;margin-top:12px;border-radius:12px;background:#1db954;color:#000;font-weight:700;text-decoration:none;font-size:17px}
 .plist{display:grid;gap:8px;margin-top:12px}
 .plist button{text-align:left;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 14px;border-radius:14px}
 .plist button.on{border-color:var(--red);background:var(--red2)}
+.gain{background:var(--red2);border-radius:12px;padding:12px 14px;margin:4px 0 0}.gain:empty{display:none}.gain h3{margin:0 0 6px;font-size:16px}.gain ul{margin:0;padding-left:18px;font-size:14px;line-height:1.45}.gain li+li{margin-top:4px}
+.phead{font-size:clamp(52px,16vw,72px);line-height:1;margin:2px 0 0}
+.back{border:0;background:none;padding:6px 0;margin-top:14px;color:var(--red);font-weight:700;min-height:44px}
+.plist .h{font-family:"Barlow Condensed",sans-serif;font-size:40px;font-weight:800;line-height:1}.plist .s{font-size:14px;color:var(--mut);font-weight:500}
+.plist .dmi{border-color:var(--red);border-width:2px}
+.newrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}.newrow .pnew{display:flex!important;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;justify-content:start;border:2px solid var(--red);border-style:solid;padding:14px}.newrow .pnew .h{font-family:"Barlow Condensed",sans-serif;font-size:30px;font-weight:800;line-height:1}.newrow .pnew .s{font-size:13px;color:var(--mut);font-weight:500;margin-top:4px}
+.sv{position:relative}.sv>button[data-id]{width:100%;padding-right:44px}.svx{position:absolute;top:6px;right:6px;min-height:36px;min-width:36px;padding:0 8px;border:0;background:none;color:var(--mut);font-size:20px}.svx.arm{background:var(--red);color:#fff;font-size:13px;border-radius:10px}
+.dstep{display:flex;align-items:center;gap:10px;margin-top:14px}.dstep button{min-width:56px;min-height:52px;font-size:28px;line-height:1;padding:0;border-radius:14px}.dstep b{flex:1;text-align:center;font-size:36px}
+#d-r{width:100%;margin:10px 0 0;padding:0;border:0;min-height:32px;accent-color:var(--red);background:none}
+.pnew{border-style:dashed;justify-content:center;display:flex!important;font-weight:700}
 .plist .k{font-size:13px;color:var(--red);font-weight:700}.plist .n{font-family:"Barlow Condensed",sans-serif;font-size:24px;font-weight:800;line-height:1.1}
 .plist .d{grid-column:1/-1;font-size:14px;color:var(--mut);font-weight:400;line-height:1.4}.plist .x{grid-row:1/3;grid-column:2;align-self:center;font-size:14px;text-align:right;white-space:nowrap}
-#lvl button{font-size:14px;padding:6px 4px}
+.lvlbar{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-radius:14px;overflow:hidden;background:linear-gradient(90deg,#24a865 0%,#7fb43a 22%,#f39a2b 50%,#ef6a33 75%,#dc3f36 100%);margin-top:4px}
+.lvlbar button{white-space:nowrap;padding:8px 4px;border:0;border-radius:0;background:transparent;color:#fff;font-weight:700;font-size:15px;min-height:52px;text-shadow:0 1px 2px rgba(0,0,0,.3);transition:background .2s,box-shadow .2s}
+.lvlbar button+button{border-left:1px solid rgba(255,255,255,.35)}
+.lvlbar button.on{background:transparent;box-shadow:inset 0 0 0 3px #fff;border-radius:14px}
+.lvlbar button.on::before{content:'✓ '}
 details summary{cursor:pointer;list-style-position:outside}.res-card li{margin:8px 0}.res-card ul{padding-left:20px;margin:12px 0}
 .strip{display:flex;height:56px;border-radius:12px;overflow:hidden;gap:2px;background:var(--line);margin:14px 0 6px}
 .strip i{display:block;min-width:3px}
-.strip .warm,.strip .cool{background:#7d6d66}.strip .work{background:var(--red)}.strip .rest{background:var(--blue)}
+.strip .warm,.strip .cool{background:#8a97a8}.strip .work{background:var(--red)}.strip .rest{background:var(--blue)}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mut)}
 .legend b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 @media(min-width:620px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .seg{display:flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{flex:1;border:0;border-radius:0;min-height:42px}
-.seg button.on{background:var(--ink);color:var(--bg)}
+.seg button.on{background:var(--navy2);color:#fff}
 .sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
 .sum div{background:var(--red2);border-radius:12px;padding:10px}
 .sum .num{font-size:30px;display:block;white-space:nowrap}
@@ -73,17 +90,9 @@ details summary{cursor:pointer;list-style-position:outside}.res-card li{margin:8
 </style>
 <main class="wrap">
 <section id="v-pass">
-  <div class="card"><h2>Färdiga pass</h2><div class="seg" id="lvl"><button data-l="nyb">Nybörjare</button><button data-l="mot">Motionär</button><button data-l="lop">Löpare</button><button data-l="egna">Egna</button></div><div class="plist" id="presets"></div></div>
-  <div class="card">
-    <h2 id="w-title">Passet</h2>
-    <div class="strip" id="strip" aria-hidden="true"></div>
-    <div class="legend"><span><b style="background:#7d6d66"></b>Uppvärmning/nedvarvning</span><span><b style="background:var(--red)"></b>Intervall</span><span><b style="background:var(--blue)"></b>Vila</span></div>
-    <div class="sum" id="sum"></div>
-    <button class="go" id="start">Starta passet</button>
-  </div>
-  <div class="card"><h2>Musik från Spotify</h2>
-  <p style="margin:6px 0 12px">Öppna Spotify, välj musik och tryck play. Gå sedan tillbaka hit och tryck <b>Starta passet</b> – coachens röst och kyrkklockorna hörs ovanpå din musik.</p>
-  <a class="spgo" href="spotify:">Öppna Spotify</a></div>
+ <div id="p-list">
+  <div class="card"><h2>Färdiga pass</h2><div class="lvlbar" id="lvl"><button data-l="nyb">Nybörjare</button><button data-l="mot">Motionär</button><button data-l="lop">Löpare</button></div><div class="plist" id="presets"></div></div>
+  <div class="card"><h2>Egna pass</h2><div id="own"></div></div>
   <details class="card res-card"><summary><h2 style="display:inline">Vad säger forskningen?</h2></summary>
     <ul>
       <li><b>4×4 min</b> (Helgerud m.fl. 2007): fyra minuter på 90–95 % av maxpuls med tre minuters lugn jogg höjde syreupptaget mer än lugn distans- och tröskelträning med lika mycket totalt arbete. 15/15 gav en liknande effekt.</li>
@@ -95,11 +104,43 @@ details summary{cursor:pointer;list-style-position:outside}.res-card li{margin:8
     </ul>
     <p class="mut">Praktiskt: 1–2 intervallpass i veckan räcker för de flesta, resten lugnt. Passen här är startnivåer – lägg till en intervall eller ett drag per serie i taget när det känns lätt. Variera mellan typerna och öka mängden gradvis. Nybörjare bör ha några veckors lugn löpning i benen först.</p>
   </details>
+ </div>
+ <div id="p-dist" hidden>
+  <button id="d-back" class="back">← Alla pass</button>
   <div class="card">
-    <h2>Anpassa</h2>
+    <p class="mut" style="margin:0;font-weight:700;color:var(--red)">Fartcoach</p><h2 id="d-head" class="phead"></h2><p id="d-sub" style="margin:2px 0 2px;font-weight:600"></p><p class="mut" id="d-lvl" style="margin:0 0 12px"></p>
+    <label>Distans</label><div class="chips" id="d-q" style="margin-top:6px"></div>
+    <div class="dstep"><button id="d-minus" aria-label="Kortare distans">−</button><b id="d-val" class="num"></b><button id="d-plus" aria-label="Längre distans">+</button></div><input type="range" id="d-r" min="500" max="42195" step="500" aria-label="Distans">
+    <div style="margin-top:12px"><label for="d-p">Fart (min/km)</label><input id="d-p" data-tp data-step="5"></div>
+    <div style="margin-top:12px"><label for="d-t">… eller måltid</label><input id="d-t" data-tp data-h data-step="5"></div>
+    <label style="margin-top:14px">Uppvärmning</label><div class="seg" id="d-w"><button data-v="0">Ingen</button><button data-v="5">5 min</button><button data-v="10">10 min</button></div>
+    <div class="gain" id="d-gain" style="margin-top:14px"></div>
+    <div class="gain" style="margin-top:10px"><h3>Så coachar coachen</h3><ul>
+     <li>Jämför din fart de senaste 20 sekunderna med målet och säger till om du ska öka eller sakta ner.</li>
+     <li>Säger tiden för varje kilometer och hur många sekunder du ligger före eller efter planen.</li>
+     <li>Säger till när det är 500 och 100 meter kvar, och klockan slår när du är i mål.</li>
+     <li>GPS slås på automatiskt. Utan GPS: tryck +100 m vid varje markering så räknar coachen på det.</li></ul></div>
+    <button class="go" id="d-start" style="margin-top:16px">Starta</button>
+    <div class="row"><button id="d-save">Spara som eget pass</button><button id="d-del" hidden>Ta bort detta pass</button></div>
+  </div>
+  <div class="card"><h2>Musik från Spotify</h2>
+  <p style="margin:6px 0 12px">Öppna Spotify, välj musik och tryck play. Gå sedan tillbaka hit och tryck <b>Starta passet</b> – coachens röst och kyrkklockorna hörs ovanpå din musik.</p>
+  <a class="spgo" href="spotify:">Öppna Spotify</a></div>
+ </div>
+ <div id="p-detail" hidden>
+  <button id="p-back" class="back">← Alla pass</button>
+  <div class="card">
+    <p class="mut" id="w-kind" style="margin:0;font-weight:700;color:var(--red)"></p><h2 id="w-head" class="phead"></h2><p id="w-title" style="margin:2px 0 6px;font-weight:600"></p><p class="mut" id="w-desc" style="margin:0 0 12px"></p>
+    <div class="gain" id="w-gain"></div>
+    <div class="sum" id="sum"></div>
+    <button class="go" id="start">Starta passet</button>
+  </div>
+  <div class="card"><h2>Musik från Spotify</h2>
+  <p style="margin:6px 0 12px">Öppna Spotify, välj musik och tryck play. Gå sedan tillbaka hit och tryck <b>Starta passet</b> – coachens röst och kyrkklockorna hörs ovanpå din musik.</p>
+  <a class="spgo" href="spotify:">Öppna Spotify</a></div>
+  <details class="card" id="anp"><summary><h2 style="display:inline">Anpassa passet</h2></summary>
     <div class="grid">
-      <div style="grid-column:1/-1"><label for="f-name">Namn</label><input id="f-name" maxlength="40"></div>
-      <div><label for="f-sets">Antal serier</label><input id="f-sets" type="number" min="1" max="10" inputmode="numeric"></div>
+      <div style="grid-column:1/-1"><label for="f-name">Namn</label><input id="f-name" maxlength="40"></div><div><label for="f-sets">Antal serier</label><input id="f-sets" type="number" min="1" max="10" inputmode="numeric"></div>
       <div><label for="f-reps">Intervaller per serie</label><input id="f-reps" type="number" min="1" max="50" inputmode="numeric"></div>
       <div class="wide"><label for="f-work">Intervalltid</label><input id="f-work" data-tp data-r5 data-step="5"></div>
       <div class="wide"><label for="f-rest">Vila mellan intervaller</label><input id="f-rest" data-tp data-r5 data-step="5"></div>
@@ -110,35 +151,16 @@ details summary{cursor:pointer;list-style-position:outside}.res-card li{margin:8
     </div>
     <div class="row"><button id="save">Spara som eget pass</button><button id="del" hidden>Ta bort detta pass</button></div>
     <p class="mut" id="segnote" hidden>Varje intervall i 10-20-30 är 30 s lugnt, 20 s högt tempo och 10 s spurt – coachen säger till när du ska öka.</p><p class="mut">Alla intervaller körs på tid, i steg om 5 sekunder. Måltempot är ett förslag – styr efter ansträngning och puls, och justera tempot till din form. Farten mäts i km/h och min/km med varvknappen (+100 m) eller GPS.</p>
-  </div>
+  </details>
+ </div>
 </section>
 
 <style>
-.res{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;margin-top:12px}
-.res .big{font-size:clamp(44px,12vw,64px);color:var(--red)}
-.res span{color:var(--mut);font-size:14px}
-.pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:end}
 table{width:100%;border-collapse:collapse;margin-top:10px;font-variant-numeric:tabular-nums}
 td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 td:first-child,th:first-child{text-align:left}
 th{font-size:13px;color:var(--mut);font-weight:600}
 </style>
-<section id="v-calc" hidden>
-  <div class="card"><h2>Distans + tid → tempo</h2>
-    <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><label for="ca-d">Distans (meter)</label><input id="ca-d" type="number" inputmode="numeric" value="800"></div><div class="wide"><label for="ca-t">Tid</label><input id="ca-t" data-tp data-h data-step="5" value="3:12"></div></div>
-    <div class="chips" id="ca-q"></div>
-    <div class="res"><b class="num big" id="ca-p">–</b><span>min/km</span><b class="num" style="font-size:30px" id="ca-k">–</b><span>km/h</span></div>
-    <p class="mut" id="ca-x"></p>
-  </div>
-  <div class="card"><h2>Tempo ⇄ hastighet</h2>
-    <div class="pair"><div><label for="cb-p">Tempo (min/km)</label><input id="cb-p" data-tp data-step="5" value="4:00"></div><b class="num" style="font-size:28px;padding-bottom:6px">=</b><div><label for="cb-k">Hastighet (km/h)</label><input id="cb-k" inputmode="decimal" value="15"></div></div>
-    <p class="mut" id="cb-x"></p>
-  </div>
-  <div class="card"><h2>Mellantider för ett tempo</h2>
-    <label for="cc-p">Tempo (min/km)</label><div style="max-width:360px"><input id="cc-p" data-tp data-step="5" value="4:00"></div>
-    <table><thead><tr><th>Distans</th><th>Tid</th></tr></thead><tbody id="cc-t"></tbody></table>
-  </div>
-</section>
 
 <section id="v-log" hidden>
   <div id="log"></div>
@@ -147,9 +169,9 @@ th{font-size:13px;color:var(--mut);font-weight:600}
 </main>
 
 <style>
-#run{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;color:#fff;background:#3b2e29;overflow-y:auto;padding:max(14px,env(safe-area-inset-top)) 16px 24px;transition:background .4s}
+#run{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;color:#fff;background:linear-gradient(160deg,#26364d,#1b2638);overflow-y:auto;padding:max(14px,env(safe-area-inset-top)) 16px 24px;transition:background .4s}
 #run[hidden]{display:none}
-#run.work{background:var(--red)}#run.rest{background:var(--blue)}#run.done{background:#1c1412}
+#run.work{background:linear-gradient(160deg,#ee5a45,#f08a4b)}#run.rest{background:linear-gradient(160deg,#2c7da0,#2f9e9a)}#run.done{background:linear-gradient(160deg,var(--navy),var(--navy2))}
 .rtop{display:flex;justify-content:space-between;align-items:center;gap:8px;max-width:560px;width:100%;margin:0 auto}
 .rtop{flex-wrap:wrap}.rtop button{background:rgba(255,255,255,.15);border:0;color:#fff;font-size:13px;padding:6px 10px;min-height:40px}.rbtn{display:flex;gap:6px;flex-wrap:wrap}
 .phase{font-family:"Barlow Condensed",sans-serif;font-weight:800;font-size:30px;text-align:center;margin:10px 0 0}
@@ -163,8 +185,8 @@ th{font-size:13px;color:var(--mut);font-weight:600}
 .ctl button{flex:1;background:rgba(255,255,255,.16);border:0;color:#fff}
 .klar{width:100%;max-width:560px;margin:12px auto 0;display:block;background:#fff;color:var(--red);border:0;font-family:"Barlow Condensed",sans-serif;font-size:40px;font-weight:800;min-height:96px;border-radius:20px}
 .dist{display:flex;gap:8px;max-width:560px;width:100%;margin:10px auto 0;align-items:end}
-.dist input{background:rgba(255,255,255,.95);color:#1c1412;border:0}
-.dist button{background:#fff;color:#1c1412;border:0}
+.dist input{background:rgba(255,255,255,.95);color:#18222f;border:0}
+.dist button{background:#fff;color:#18222f;border:0}
 .dist label{color:#fff;opacity:.9}
 .reps{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:560px;margin:14px auto 0;font-size:14px}
 .reps span{background:rgba(0,0,0,.18);border-radius:8px;padding:4px 9px;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -172,9 +194,9 @@ th{font-size:13px;color:var(--mut);font-weight:600}
 .live b{font-family:"Barlow Condensed",sans-serif;font-size:46px;font-weight:800;display:block;line-height:1;font-variant-numeric:tabular-nums}.live span{font-size:13px;opacity:.85}
 #lv-x{text-align:center;font-size:13px;opacity:.9;margin:4px 0 0}
 .btns{display:flex;gap:10px;max-width:560px;width:100%;margin:12px auto 0}.btns .klar{margin:0;flex:1;min-height:84px;font-size:34px}
-.btns .tap{background:rgba(255,255,255,.9);color:#1c1412}
+.btns .tap{background:rgba(255,255,255,.9);color:#18222f}
 .marks{display:flex;gap:6px;justify-content:center;align-items:center;font-size:13px;margin-top:10px;flex-wrap:wrap}
-.marks button{min-height:36px;padding:4px 12px;background:rgba(255,255,255,.15);border:0;color:#fff;font-size:13px}.marks button.on{background:#fff;color:#1c1412}
+.marks button{min-height:36px;padding:4px 12px;background:rgba(255,255,255,.15);border:0;color:#fff;font-size:13px}.marks button.on{background:#fff;color:#18222f}
 .next{text-align:center;opacity:.85;font-size:14px;margin-top:6px}
 .fin{max-width:560px;width:100%;margin:0 auto}
 .fin table td,.fin table th{border-color:rgba(255,255,255,.2);color:#fff}
@@ -248,34 +270,66 @@ function norm(p){if(!p)return p;if(!p.sets)p.sets=1;if(p.setRest==null)p.setRest
 const DEF=()=>({...PRESETS.find(p=>p.id=='mot-v44')});
 let saved=LS.get('ic_saved',[]).map(norm),cur=norm(LS.get('ic_cur',null)),hist=LS.get('ic_hist',[]);
 if(!cur||(cur.lvl&&cur.lvl!='egna'&&!PRESETS.some(p=>p.id==cur.id)))cur=DEF();
-let opt={voice:true,mark:100,...LS.get('ic_opt',{})};delete opt.music;delete opt.vol;delete opt.song;delete opt.src;delete opt.sp;let lvl=cur.lvl||(cur.id&&cur.id[0]=='u'?'egna':'mot');
+let opt={voice:true,mark:100,...LS.get('ic_opt',{})};delete opt.music;delete opt.vol;delete opt.song;delete opt.src;delete opt.sp;let lvl=['nyb','mot','lop'].includes(cur.lvl)?cur.lvl:'mot';
 
 /* ---------- Pass ---------- */
 function workEst(w){return w.work}
 function buildSteps(w){const s=[],S=w.sets||1;let n=0;if(w.warm>0)s.push({k:'warm',dur:w.warm*60});
+ if(w.mode=='dist'){s.push({k:'work',n:1,set:1,r:1,dist:w.dist,target:Math.round(w.dist/1000*w.pace),first:true});return s}
  for(let a=1;a<=S;a++)for(let i=1;i<=w.reps;i++){n++;s.push({k:'work',n,set:a,r:i,dur:w.work,first:i==1});
   if(i<w.reps){if(w.rest>0)s.push({k:'rest',n,dur:w.rest})}else if(a<S&&(w.setRest||w.rest)>0)s.push({k:'rest',n,dur:w.setRest||w.rest,long:1})}
  if(w.cool>0)s.push({k:'cool',dur:w.cool*60});return s}
-const totT=w=>buildSteps(w).reduce((a,x)=>a+x.dur,0);
+const totT=w=>buildSteps(w).reduce((a,x)=>a+(x.dur||x.target||0),0);
 function tgtTxt(p){return p.pace?fmt(p.pace)+' /km':'efter känsla'}
-function renderPresets(){$$('#lvl button').forEach(b=>b.classList.toggle('on',b.dataset.l==lvl));const list=lvl=='egna'?saved:PRESETS.filter(p=>p.lvl==lvl);
- $('#presets').innerHTML=list.length?list.map(p=>`<button data-id="${esc(p.id)}" class="${p.id==cur.id?'on':''}"><span class="k">${esc(KIND[p.kind]||'Eget pass')}</span><span class="n">${esc(p.name)}</span><span class="x">${esc(tgtTxt(p))}<br><span class="mut">${fmt(totT(p))} totalt</span></span>${p.desc?`<span class="d">${esc(p.desc)}</span>`:''}</button>`).join(''):'<p class="mut">Inga egna pass än. Ändra ett pass nedan och tryck “Spara som eget pass”.</p>'}
+const mins=x=>{const m=x/60;return(Number.isInteger(m)?m:m.toFixed(1).replace('.',','))};
+function kindOf(p){if(p.mode=='dist')return'dist';if(p.segs)return'b102030';if(p.work<=20)return's1515';if(p.work<=35)return's3015';if(p.work<60)return's4515';if(p.work<=300)return'v44';return'l8'}
+function head(p){if(p.mode=='dist')return fmtKm(p.dist);if(p.segs)return'10-20-30';if(p.work<60)return`${p.work}/${p.rest}`;return`${p.reps} × ${mins(p.work)} min`}
+function sub(p){const S=p.sets||1;if(p.mode=='dist')return'Distans med fartcoach'+(p.warm?` · ${p.warm} min uppvärmning`:'');
+ if(p.segs)return`${S} block à 5 min · ${mins(p.setRest||p.rest)} min vila mellan`;
+ if(p.work<60)return(S>1?`${S} serier × ${p.reps} drag`:`${p.reps} drag`)+(S>1&&p.setRest?` · ${mins(p.setRest)} min serievila`:'');
+ return`${p.rest>=60?mins(p.rest)+' min':p.rest+' s'} vila`+(S>1?` · ${S} serier`:'')}
+function itemHtml(p){return`<button data-id="${esc(p.id)}"><span class="h">${esc(head(p))}</span><span class="x">${fmt(totT(p))}<br><span class="mut">${esc(tgtTxt(p))}</span></span><span class="s">${esc((p.lvl=='egna'&&p.mode!='dist'?p.name+' · ':'')+sub(p))}</span></button>`}
+function renderPresets(){if(lvl=='egna')lvl='mot';try{setTop()}catch(e){}$$('#lvl button').forEach(b=>b.classList.toggle('on',b.dataset.l==lvl));
+ $('#presets').innerHTML=dmItem()+PRESETS.filter(p=>p.lvl==lvl).map(itemHtml).join('');
+ $('#own').innerHTML=`<div class="newrow"><button class="pnew" data-new="dist"><span class="h">Distans</span><span class="s">Välj distans och fart – coachen håller farten</span></button><button class="pnew" data-new="int"><span class="h">Intervall</span><span class="s">Bygg serier, tid och vila</span></button></div>`
+  +(saved.length?`<p class="mut" style="margin:12px 0 0;font-weight:600">Sparade pass</p><div class="plist">`+saved.map(p=>`<div class="sv">${itemHtml(p)}<button class="svx" data-delid="${esc(p.id)}" aria-label="Ta bort ${esc(head(p))}">×</button></div>`).join('')+'</div>':'')}
+$('#p-list').addEventListener('click',e=>{const x=e.target.closest('[data-delid]');if(!x)return;e.stopPropagation();if(x.dataset.arm){saved=saved.filter(s=>s.id!=x.dataset.delid);LS.set('ic_saved',saved);renderPresets()}else{x.dataset.arm=1;x.textContent='Ta bort?';x.classList.add('arm');setTimeout(()=>{if(x.isConnected){delete x.dataset.arm;x.textContent='×';x.classList.remove('arm')}},3000)}},true);
 $('#lvl').addEventListener('click',e=>{const b=e.target.closest('button');if(b){lvl=b.dataset.l;renderPresets()}});
 function fillForm(){$('#f-name').value=cur.name;$('#f-sets').value=cur.sets||1;$('#f-reps').value=cur.reps;$('#f-work').value=fmt(cur.work);$('#f-rest').value=fmt(cur.rest);$('#f-srest').value=fmt(cur.setRest||0);$('#f-pace').value=cur.pace?fmt(cur.pace):'';$('#f-warm').value=cur.warm;$('#f-cool').value=cur.cool;$$('[data-tp]').forEach(i=>i._show&&i._show());setType()}
 function setType(){$('#wrap-srest').hidden=(cur.sets||1)<2;$('#segnote').hidden=!cur.segs}
 function readForm(){cur.name=$('#f-name').value.trim()||'Mitt pass';cur.type='time';cur.sets=Math.max(1,Math.min(10,parseInt($('#f-sets').value)||1));cur.reps=Math.max(1,Math.min(50,parseInt($('#f-reps').value)||1));cur.work=Math.max(5,parseT($('#f-work').value,1)||60);cur.rest=Math.max(0,parseT($('#f-rest').value,1));cur.setRest=Math.max(0,parseT($('#f-srest').value,1));cur.pace=parseT($('#f-pace').value,60);cur.warm=Math.max(0,parseFloat($('#f-warm').value)||0);cur.cool=Math.max(0,parseFloat($('#f-cool').value)||0);if(cur.segs&&cur.work!=60)cur.segs=null;setType()}
-function renderPass(){const st=buildSteps(cur);$('#w-title').textContent=cur.name;
- $('#strip').innerHTML=st.map(s=>`<i class="${s.k}" style="flex-grow:${Math.round(s.dur)}"></i>`).join('');
+const GAIN={
+ v44:{t:'Maximalt syreupptag (kondition)',b:['Hjärtat pumpar mer blod per slag, så musklerna får mer syre.','Höjer taket för hur hårt du kan springa länge – märks från 1 500 m upp till milen.','Klassiska 4×4 höjde syreupptaget mer än lugn distans- och tröskelträning (Helgerud m.fl. 2007).']},
+ l8:{t:'Tröskel och fartuthållighet',b:['Flyttar upp farten du kan hålla innan mjölksyran tar över.','Vänjer kroppen vid att hålla jämn, hög fart länge – ger mycket för 5 km, milen och halvmaran.','Lång tid nära max gav större förbättring än 4×4 hos tränade motionärer (Seiler m.fl. 2013).']},
+ s3015:{t:'Syreupptag med mycket tid nära max',b:['Den korta vilan håller pulsen uppe, så du får mer tid nära maxpuls än med långa intervaller.','Stärker syreupptaget och förmågan att återhämta dig snabbt mellan ansträngningar.','Gav bättre prestation än långa intervaller hos tränade (Rønnestad m.fl.).']},
+ s4515:{t:'Fartuthållighet nära max',b:['Längre drag än 30/15 ger ännu mer tid nära maxpuls per serie.','Tränar kroppen att hålla hög fart trots trötthet och mjölksyra – nyttigt för 3–10 km.','Stödet är indirekt: det fungerar som 30/15, men just 45/15 är inte studerat över flera veckor.']},
+ s1515:{t:'Fart, löpekonomi och syreupptag',b:['Korta ryck låter dig springa fortare än tävlingsfart utan att bli helt slut.','Förbättrar löpsteget och hur effektivt du springer (löpekonomi).','Lika lång vila håller ändå pulsen högt, så även konditionen stärks – ett skonsamt sätt att börja.']},
+ b102030:{t:'Syreupptag, snabbhet och löpekonomi',b:['Växlingen mellan lugnt, högt tempo och spurt tränar både kondition och snabbhet.','Spurten på 10 s tränar de snabba muskelfibrerna.','Löpare fick ca 4 % högre syreupptag och snabbare tider på 1 500 m och 5 km på sju veckor – med ungefär halverad träningsmängd (Gunnarsson & Bangsbo 2012).']}};
+function gainHtml(p){const g=GAIN[p.kind];if(!g)return'';return`<h3>Det här stärks: ${esc(g.t)}</h3><ul>${g.b.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`}
+function renderPass(){const st=buildSteps(cur);try{setTop()}catch(e){}$('#w-head').textContent=head(cur);$('#w-title').textContent=(cur.lvl=='egna'||!cur.lvl?cur.name+' · ':'')+sub(cur);$('#w-kind').textContent=cur.lvl=='egna'||!cur.lvl?'Eget intervallpass':KIND[cur.kind]||'';if(cur.lvl=='egna'||!cur.lvl)cur.kind=kindOf(cur);$('#w-desc').textContent=cur.desc||'';$('#w-desc').hidden=!cur.desc;
+ $('#w-gain').innerHTML=gainHtml(cur);
  const tot=totT(cur),N=(cur.sets||1)*cur.reps;
  $('#sum').innerHTML=`<div><span class="num">${fmt(tot)}</span><span class="mut">total tid</span></div><div><span class="num">${fmt(N*cur.work)}</span><span class="mut">arbetstid, ${N} intervaller</span></div><div><span class="num">${cur.pace?fmt(cur.pace):'–'}</span><span class="mut">${cur.pace?'måltempo /km':'efter känsla'}</span></div>`;
  $('#del').hidden=!saved.some(s=>s.id==cur.id);LS.set('ic_cur',cur)}
-$('#presets').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;const p=[...PRESETS,...saved].find(x=>x.id==b.dataset.id);if(p){cur={...p};fillForm();renderPresets();renderPass()}});
+$('#p-list').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;const p=[...PRESETS,...saved].find(x=>x.id==b.dataset.id);if(p&&p.mode=='dist'){opt.dm={...opt.dm,dist:p.dist,pace:p.pace,warm:p.warm||0,id:p.id,manual:true,lvl:'egna'};dmRender();showView('p-dist',true);return}if(p){cur={...p};fillForm();renderPresets();renderPass();openDetail(true)}});
+const LVTOP={nyb:'Nybörjare – lugn start, bygg vana.',mot:'Motionär – bli snabbare och starkare.',lop:'Löpare – jaga nya rekord.'};
+function setTop(){const t=$('#top-t');if(!t)return;$('#top-h').textContent=!$('#v-log').hidden||(!!$('#p-list')&&!$('#p-list').hidden)?'Konditionscoach':!$('#p-dist').hidden?'Distanscoach':'Intervallcoach';if(!$('#v-log').hidden){t.textContent='Logg – dina pass och tider.';return}
+ if(!$('#p-dist').hidden)t.textContent='Distans – coachen håller farten.';else if(!$('#p-detail').hidden)t.textContent=`${head(cur)} – tryck start, coachen räknar ner.`;else t.textContent=LVTOP[lvl]||'Välj pass och tryck start.'}
+function showView(v,push){['p-list','p-detail','p-dist'].forEach(x=>$('#'+x).hidden=x!=v);setTop();window.scrollTo(0,0);if(push)try{history.pushState({d:1},'','#pass')}catch(e){}}
+function openDetail(push){$('#anp').open=false;showView('p-detail',push)}
+function closeDetail(){showView('p-list');try{renderPresets()}catch(e){}}
+$('#p-back').onclick=()=>{if(history.state&&history.state.d)history.back();else closeDetail()};
+$('#p-list').addEventListener('click',e=>{const b=e.target.closest('[data-new]');if(!b)return;
+ if(b.dataset.new=='int'){cur={...PRESETS.find(p=>p.id=='mot-v44'),id:'',name:'Mitt intervallpass',desc:'',lvl:'egna'};fillForm();renderPass();openDetail(true);$('#anp').open=true}
+ else{opt.dm={...opt.dm,id:'',manual:true,lvl:'egna'};dmRender();showView('p-dist',true)}});
+window.addEventListener('popstate',()=>{if(R)return;closeDetail()});
+if(location.hash=='#pass')try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
 $$('[id^=f-]').forEach(i=>i.tagName=='INPUT'&&i.addEventListener('input',()=>{readForm();renderPass()}));
-$('#save').onclick=()=>{readForm();const ex=saved.find(s=>s.id==cur.id);if(ex)Object.assign(ex,cur);else{cur={...cur,id:'u'+Date.now(),lvl:'egna',desc:''};saved.push({...cur})}LS.set('ic_saved',saved);lvl='egna';renderPresets();renderPass();$('#save').textContent='Sparat ✓';setTimeout(()=>$('#save').textContent='Spara som eget pass',1500)};
-$('#del').onclick=()=>{saved=saved.filter(s=>s.id!=cur.id);LS.set('ic_saved',saved);cur=DEF();lvl='mot';fillForm();renderPresets();renderPass()};
+$('#save').onclick=()=>{readForm();const ex=saved.find(s=>s.id==cur.id);if(ex)Object.assign(ex,cur);else{cur={...cur,id:'u'+Date.now(),lvl:'egna',desc:''};saved.push({...cur})}LS.set('ic_saved',saved);renderPresets();renderPass();$('#save').textContent='Sparat ✓';setTimeout(()=>$('#save').textContent='Spara som eget pass',1500)};
+$('#del').onclick=()=>{saved=saved.filter(s=>s.id!=cur.id);LS.set('ic_saved',saved);cur=DEF();fillForm();renderPresets();renderPass();$('#p-back').onclick()};
 
 /* ---------- Flikar ---------- */
-$$('.tabs button').forEach(b=>b.onclick=()=>{$$('.tabs button').forEach(x=>x.setAttribute('aria-selected',x==b));['pass','calc','log'].forEach(t=>$('#v-'+t).hidden=t!=b.dataset.tab);if(b.dataset.tab=='log')renderLog()});
+$$('.tabs button').forEach(b=>b.onclick=()=>{$$('.tabs button').forEach(x=>x.setAttribute('aria-selected',x==b));['pass','log'].forEach(t=>$('#v-'+t).hidden=t!=b.dataset.tab);if(b.dataset.tab=='log')renderLog();setTop()});
 
 /* ---------- Ljud och röst ---------- */
 let AC=null,wake=null;
@@ -333,16 +387,16 @@ function duckTick(){const d=duckWant();if(d===DK.on)return;DK.on=d;
 let R=null;
 const now=()=>performance.now();
 const el=()=>((R.pausedAt||now())-R.t0)/1000;
-function start(){readForm();ensureAudio();apInit();loadBells();audioSession('ambient');const st=buildSteps(cur);if(!st.length)return;
- R={ph:{},w:{...cur},st,i:-1,t0:0,pausedAt:0,fired:{},res:[],fb:'',begin:now(),pauseTot:0,date:new Date()};
- lockWake();if(opt.gps&&!G.on)gpsOn();$('#run').hidden=false;$('#r-live').hidden=false;$('#r-fin').hidden=true;document.body.style.overflow='hidden';$('#r-reps').innerHTML='';
+function start(w0){const W=w0&&w0.mode?w0:(readForm(),{...cur});ensureAudio();apInit();loadBells();audioSession('ambient');const st=buildSteps(W);if(!st.length)return;
+ R={ph:{},w:W,st,i:-1,t0:0,pausedAt:0,fired:{},res:[],fb:'',begin:now(),pauseTot:0,date:new Date()};
+ lockWake();if((opt.gps||W.mode=='dist')&&!G.on)gpsOn();$('#run').hidden=false;$('#r-live').hidden=false;$('#r-fin').hidden=true;document.body.style.overflow='hidden';$('#r-reps').innerHTML='';
  beep(880,.3);next();R.tm=setInterval(tick,100)}
 function recordStep(){if(!R||R.i<0||R.i>=R.st.length)return;const k=R.st[R.i].k;if(k!='work')R.ph[k]=(R.ph[k]||0)+repDist()}
 function next(){recordStep();R.i++;if(R.i>=R.st.length)return finish();R.t0=now();R.d0=G.dist;R.tapT=0;R.tapM=0;R.live=0;R.pausedAt=0;R.fired={};announce(R.st[R.i]);render()}
 function once(k){if(R.fired[k])return false;R.fired[k]=1;return true}
-function label(s){const w=R.w,S=w.sets||1;if(s.k=='warm')return'Uppvärmning';if(s.k=='cool')return'Nedvarvning';if(s.k=='rest')return s.long?'Serievila':'Vila';
+function label(s){const w=R.w,S=w.sets||1;if(s.k=='warm')return'Uppvärmning';if(w.mode=='dist'&&s.k=='work')return`${fmtKm(w.dist)} i ${fmt(w.pace)}/km`;if(s.k=='cool')return'Nedvarvning';if(s.k=='rest')return s.long?'Serievila':'Vila';
  return S>1?`Serie ${s.set}/${S} · ${s.r} av ${w.reps}`:`Intervall ${s.n} av ${w.reps}`}
-function workInfo(s,short,nohint){const w=R.w,S=w.sets||1,T=S*w.reps,last=s.n==T&&T>1;
+function workInfo(s,short,nohint){const w=R.w,S=w.sets||1,T=S*w.reps,last=s.n==T&&T>1;if(w.mode=='dist')return short?'Kör! Mål '+fmt(w.pace)+' per km.':`${sayD(w.dist)} i tempo ${sayP(w.pace)}`;
  const hint={v44:'Hårt men jämnt.',l8:'Kontrollerat, så hårt du kan hålla jämnt.',s3015:'Snabbt!',s4515:'Snabbt men jämnt!',s1515:'Snabbt!',b102030:'Börja lugnt.'}[w.kind]||'';
  if(short)return(last?'Sista intervallen! ':'')+'Kör! '+hint;
  if(w.segs)return(last?'sista blocket':(S>1?`block ${s.set} av ${S}`:`block ${s.n} av ${T}`))+', trettio lugnt, tjugo högt, tio spurt';
@@ -369,7 +423,8 @@ function tick(){if(!R||R.pausedAt){if(DK.on)duckTick();return}duckTick();const s
   else [3,2,1].forEach(n=>{if(left<=n&&once('b'+n))beep(660,.12)});
   if(left<=0){if(eb){bell(AC.currentTime,true);R.hold=1}if(s.k=='work'){const r={n:s.n,sec:s.dur,m:repDist()};addRes(r);if(r.m)R.fb=feedback(r)}next();return}}
  else if(G.on&&s.k=='work'&&G.dist-R.d0>=s.dist){finishRep(el());return}
- if(!s.dur&&s.k=='work'){
+ if(!s.dur&&s.k=='work'&&R.w.mode=='dist')dmCoach(s,e);
+ else if(!s.dur&&s.k=='work'){
   if(s.target){
   if(e>=s.target/2&&once('h'))speak(`Halva måltiden. Du bör vara vid ${Math.round(s.dist/2)} meter.`);
   if(e>=s.target-5&&e<s.target&&once('5'))beep(660,.1);
@@ -384,18 +439,20 @@ function render(){const s=R.st[R.i],n=R.st[R.i+1];$('#run').className=s.k=='work
  const last=R.res[R.res.length-1];$('#r-dist').hidden=!(last&&!last.m&&s.k!='work');if(!$('#r-dist').hidden)$('#r-ml').textContent=`Hur långt sprang du intervall ${last.n}? (meter)`;
  $('#r-pause').textContent=R.pausedAt?'Fortsätt':'Paus';renderTime()}
 function renderTime(){const s=R.st[R.i],e=el();let t,p;
- if(s.dur){t=Math.ceil(s.dur-e-.001);p=e/s.dur}else{t=e;p=s.target?e/s.target:(e%60)/60}
+ if(s.dur){t=Math.ceil(s.dur-e-.001);p=e/s.dur}else{t=e;p=R.w.mode=='dist'?repDist()/s.dist:s.target?e/s.target:(e%60)/60}
  $('#r-t').textContent=fmt(Math.max(0,t));$('#r-arc').style.strokeDashoffset=565.5*(1-Math.min(1,Math.max(0,p)));
  renderLive(s,e);
  $('#r-tot').textContent=fmt(((R.pausedAt||now())-R.begin-R.pauseTot)/1000)}
 function repDist(){return G.on?Math.round(G.dist-R.d0):R.tapM}
 function liveV(){if(G.on&&Date.now()-(G.t||0)<6000&&G.sp>.3)return[G.sp,'GPS'];if(R.live)return[R.live,'varvknapp'];return[0,'']}
 function renderLive(s,e){let v=0,x='';
- if(s.k=='work'){const[lv,src]=liveV();v=lv;const d=repDist();
+ if(s.k=='work'&&R.w.mode=='dist'){const[lv,src]=liveV();v=R.cp?1000/R.cp:lv;const d=repDist(),a=R.ahead||0;
+  x=d||v?`${fmtKm(d)} av ${fmtKm(s.dist)} · `+(e<20?'mål '+fmt(R.w.pace)+'/km':Math.abs(a)<3?'enligt plan':a>0?a+' s före plan':(-a)+' s efter plan'):(G.err||`Mål ${fmt(R.w.pace)}/km. Tryck +${opt.mark} m vid varje markering om GPS saknas.`)}
+ else if(s.k=='work'){const[lv,src]=liveV();v=lv;const d=repDist();
   x=v?`Fart nu (${src})`+(d?` · ${fmtKm(d)} avklarat`:''):(G.err||(R.w.pace?`Mål ${kmh(R.w.pace).toFixed(1).replace('.',',')} km/h · ${fmt(R.w.pace)}/km. `:'')+`Tryck +${opt.mark} m vid varje markering så mäts farten.`)}
  else{const l=[...R.res].reverse().find(r=>r.m),d=repDist();if(l){v=l.m/l.sec;x=`Snitt intervall ${l.n}`}else x=G.err||'';if(d)x+=(x?' · ':'')+`${fmtKm(d)} under ${label(s).toLowerCase()} (räknas inte in i farten)`}
  $('#lv-k').textContent=v?(v*3.6).toFixed(1).replace('.',','):'–';$('#lv-p').textContent=v?fmt(1000/v):'–';$('#lv-x').textContent=x}
-function finishRep(sec){const s=R.st[R.i];const r={n:s.n,sec,m:s.dist,dist:1};addRes(r);R.fb=feedback(r);beep(880,.25);next()}
+function finishRep(sec){const s=R.st[R.i];const r={n:s.n,sec,m:s.dist,dist:1};addRes(r);R.fb=feedback(r);if(R.w.mode=='dist'){bell(AC.currentTime,true);R.hold=1}else beep(880,.25);next()}
 $('#r-tap').onclick=()=>{if(!R||R.pausedAt)return;const s=R.st[R.i];const e=el(),dt=e-R.tapT;if(dt<2)return;R.live=opt.mark/dt;R.tapT=e;R.tapM+=opt.mark;beep(1200,.06);if(s.k=='work'&&!s.dur&&R.tapM>=s.dist)finishRep(e);else renderTime()};
 $('#r-mk').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;opt.mark=+b.dataset.m;LS.set('ic_opt',opt);if(R)render()});
 const G={on:false,id:null,last:null,sp:0,dist:0,t:0,err:''};
@@ -431,32 +488,88 @@ function resTable(res,w){if(!res.some(r=>r.m))return`<p>${res.length} intervalle
 function finish(){clearInterval(R.tm);try{CAR&&CAR.pause()}catch(e){}DK.on=false;recordStep();const st=stats(R.res),w=R.w,tot=(now()-R.begin-R.pauseTot)/1000,dd=dists(R.res,R.ph);
  const entry={date:R.date.toLocaleString('sv-SE',{dateStyle:'medium',timeStyle:'short'}),name:w.name,w,res:R.res.map(({n,sec,m})=>({n,sec:Math.round(sec*10)/10,m})),tot,ph:{...R.ph}};
  if(R.res.length){hist.unshift(entry);LS.set('ic_hist',hist.slice(0,100))}
- speak('Passet är klart. Riktigt bra jobbat!'+(st?` Snittempo på intervallerna ${sayP(st.avg)}.`:'')+(dd.total?` Total sträcka ${sayKm(dd.total)}.`:''));beep(990,.6);
+ speak((w.mode=='dist'&&st?`I mål! ${sayD(st.m)} på ${sayT(st.sec)}, snittempo ${sayP(st.avg)}.`:'Passet är klart. Riktigt bra jobbat!'+(st?` Snittempo på intervallerna ${sayP(st.avg)}.`:''))+(dd.total?` Total sträcka ${sayKm(dd.total)}.`:''));beep(990,.6);
  $('#run').className='done';$('#r-live').hidden=true;$('#r-fin').hidden=false;$('#r-reps').innerHTML='';
- $('#r-fin').innerHTML=`<h1 style="font-size:44px;margin-top:18px">Passet klart!</h1><p>${esc(w.name)} · total tid ${fmt(tot)}</p>${st?`<p style="margin:10px 0 0;opacity:.85">Intervallarbete (vila räknas inte): ${fmtKm(st.m)} på ${fmt(st.sec)}</p><p class="num" style="font-size:36px;margin:2px 0 0">${fmt(st.avg)}/km · ${(st.m/st.sec*3.6).toFixed(1).replace('.',',')} km/h</p><p>Spridning bästa–sämsta: ${Math.round(st.worst-st.best)} s/km${st.worst-st.best<=6?' – jämnt och fint!':''}</p>`:''}${distHtml(dd)}${R.res.length?resTable(R.res,w):'<p>Inga intervaller registrerades.</p>'}<button class="go" id="r-close" style="margin-top:18px;background:#fff;color:#1c1412">Stäng</button>`;
+ $('#r-fin').innerHTML=`<h1 style="font-size:44px;margin-top:18px">Passet klart!</h1><p>${esc(w.name)} · total tid ${fmt(tot)}</p>${st?`<p style="margin:10px 0 0;opacity:.85">${w.mode=='dist'?'Distans':'Intervallarbete (vila räknas inte)'}: ${fmtKm(st.m)} på ${fmt(st.sec)}</p><p class="num" style="font-size:36px;margin:2px 0 0">${fmt(st.avg)}/km · ${(st.m/st.sec*3.6).toFixed(1).replace('.',',')} km/h</p><p>Spridning bästa–sämsta: ${Math.round(st.worst-st.best)} s/km${st.worst-st.best<=6?' – jämnt och fint!':''}</p>`:''}${distHtml(dd)}${R.res.length?resTable(R.res,w):'<p>Inga intervaller registrerades.</p>'}<button class="go" id="r-close" style="margin-top:18px;background:#fff;color:#18222f">Stäng</button>`;
  $('#r-close').onclick=close;R.tm=null;const rr=R;R=null;rr.done=1}
 $('#start').onclick=start;
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&R)lockWake()});
 
+
+/* ---------- Fartcoach: en distans i vald fart ---------- */
+/* Skattad 5 km-fart per nivå; andra distanser enligt Riegels formel (tid ∝ distans^1,06) */
+const LV5={nyb:420,mot:345,lop:270},LVN={nyb:'nybörjare',mot:'motionär',lop:'löpare'};
+const estPace=(l,m)=>Math.round(LV5[l]*Math.pow(m/5000,.06)/5)*5;
+function dmItem(){const D=opt.dm;if(D.id){D.id='';D.manual=false}if(LV5[lvl]&&!(D.manual&&D.lvl==lvl)){D.lvl=lvl;D.pace=estPace(lvl,D.dist);D.manual=false}const t=Math.round(D.dist/1000*D.pace);
+ return`<button id="d-open" class="dmi"><span class="h">${fmtKm(D.dist)}</span><span class="x">${fmt(t)}<br><span class="mut">${fmt(D.pace)} /km</span></span><span class="s">Fartcoach · välj distans och fart, coachen håller dig i rätt fart</span></button>`}
+const DQ=[[1000,'1 km'],[3000,'3 km'],[5000,'5 km'],[10000,'10 km'],[21097.5,'Halvmara'],[42195,'Maraton']];
+opt.dm={dist:5000,pace:330,warm:10,...(opt.dm||{})};
+const DGAIN=[
+ [1500,'Fart och syreupptag',['Kort och snabbt – nära din maxfart, så hjärta och lungor jobbar för fullt.','Höjer syreupptaget och vänjer kroppen vid mjölksyra.','Bra test av formen och lätt att upprepa varje vecka.']],
+ [4000,'Syreupptag och fartuthållighet',['Farten ligger nära det du klarar i 10–15 minuter, så syreupptaget får mycket jobb.','Tränar kroppen att hålla hög fart trots trötthet.','Ger snabb utveckling på 3–5 km.']],
+ [7500,'Tröskel och syreupptag',['Lagom långt för att hålla jämn, hög fart – tränar både tröskel och kondition.','Lyfter farten du kan hålla innan mjölksyran tar över.','Klassisk distans för att mäta och följa formen.']],
+ [15000,'Tröskel och uthållighet',['Tränar farten du kan hålla i en timme – den viktigaste för motionslopp.','Bättre löpekonomi: du lär dig springa avslappnat och jämnt i högt tempo.','Muskler och senor vänjer sig vid längre belastning.']],
+ [30000,'Uthållighet och fettförbränning',['Långa pass bygger fler blodkärl och mitokondrier i musklerna, så de får och använder syre bättre.','Kroppen blir bättre på att använda fett som bränsle och sparar kolhydraterna.','Tränar även huvudet att hålla ett jämnt tempo länge.']],
+ [1e9,'Maximal uthållighet',['Den mest uthållighetsbyggande distansen: hjärta, blodkärl och muskler anpassar sig till många timmars arbete.','Kräver bra fettförbränning och energiplanering – drick och ät under loppet.','Kör sällan hela distansen på träning; använd fartcoachen för att öva på din maratonfart.']]];
+function dGainHtml(m,pace){const g=DGAIN.find(x=>m<=x[0]),L=LV5[opt.dm.lvl]?opt.dm.lvl:lvl,ref=estPace(L,m),r=pace/ref;let t,b,f;
+ if(r<.95){t='Fart och syreupptag – hårdare än tävlingsfart';f=`Snabbare än en typisk ${LVN[L]} klarar på ${fmtKm(m)}.`;b=['Mycket hög belastning på hjärta och lungor – stärker syreupptag och fart.','Mjölksyran kommer tidigt, så det tränar även förmågan att stå emot.','Troligen svårt att hålla hela vägen – kortare distans eller lite lugnare fart ger bättre kvalitet.']}
+ else if(r<=1.04){t=g[1]+' – tävlingsfart';f=`Ungefär tävlingsfart på ${fmtKm(m)} för en ${LVN[L]}.`;b=g[2]}
+ else if(r<=1.15){t='Tröskel och löpekonomi – tempofart';f=`Kontrollerat jobbigt för en ${LVN[L]} – du kan säga korta meningar.`;b=['Lyfter farten du kan hålla innan mjölksyran tar över (tröskeln).','Du lär dig springa jämnt och avslappnat i högt tempo – bättre löpekonomi.',m>=15000?'På den här distansen blir det också ett stort uthållighetspass.':'Lagom ansträngning för att köra ofta utan att bli sliten.']}
+ else if(r<=1.35){t='Grundkondition och uthållighet – lugn distans';f=`Lugn fart för en ${LVN[L]} – du ska kunna prata hela vägen.`;b=['Bygger fler blodkärl och mitokondrier i musklerna, grunden för all löpning.','Kroppen blir bättre på att använda fett som bränsle.',m>=15000?'Långpass i lugn fart är det bästa sättet att förbereda halvmara och maraton.':'Låg skaderisk – passar som merparten av veckans löpning.']}
+ else{t='Återhämtning';f=`Mycket lugn fart för en ${LVN[L]}.`;b=['Ökar blodcirkulationen och hjälper kroppen att återhämta sig efter hårda pass.','Bra för att vänja leder och senor vid löpning med låg belastning.','Vill du utvecklas mer: öka farten lite så blir det ett lugnt distanspass.']}
+ return`<h3>Det här stärks: ${esc(t)}</h3><p class="mut" style="margin:0 0 6px">${esc(f)}</p><ul>${b.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`}
+const sayD=m=>m%1000==0?`${m/1000} kilometer`:m>=1000?`${(m/1000).toFixed(1).replace('.',',')} kilometer`:`${Math.round(m)} meter`;
+const dmW=()=>{const D=opt.dm,t=Math.round(D.dist/1000*D.pace);return{mode:'dist',kind:'dist',id:'dist',name:`${fmtKm(D.dist)} i ${fmt(D.pace)}/km`,type:'time',sets:1,reps:1,work:t,rest:0,setRest:0,pace:D.pace,warm:D.warm,cool:0,dist:D.dist,desc:''}};
+function dmRender(src){const D=opt.dm,t=Math.round(D.dist/1000*D.pace);
+ $('#d-head').textContent=fmtKm(D.dist);$('#d-gain').innerHTML=dGainHtml(D.dist,D.pace);
+ $('#d-sub').textContent=`i ${fmt(D.pace)}/km (${kmh(D.pace).toFixed(1).replace('.',',')} km/h) · måltid ${fmt(t)}`;$('#d-lvl').textContent=LV5[D.lvl]&&!D.manual?`Föreslagen fart för ${LVN[D.lvl]} – ändra fritt.`:'';
+ $$('#d-q button').forEach(b=>b.classList.toggle('on',+b.dataset.m==D.dist));$$('#d-w button').forEach(b=>b.classList.toggle('on',+b.dataset.v==D.warm));
+ $('#d-val').textContent=fmtKm(D.dist);if(src!='r')$('#d-r').value=D.dist;if(src!='p'){$('#d-p').value=fmt(D.pace);$('#d-p')._show&&$('#d-p')._show()}if(src!='t'){$('#d-t').value=fmt(t);$('#d-t')._show&&$('#d-t')._show()}
+ $('#d-del').hidden=!(D.id&&saved.some(x=>x.id==D.id));LS.set('ic_opt',opt)}
+$('#d-q').innerHTML=DQ.map(([m,l])=>`<button data-m="${m}">${l}</button>`).join('');
+const dmAuto=()=>{const D=opt.dm;if(LV5[D.lvl]&&!D.manual)D.pace=estPace(D.lvl,D.dist)};
+$('#d-q').onclick=e=>{const b=e.target.closest('button');if(b){opt.dm.dist=+b.dataset.m;dmAuto();dmRender()}};
+const dSet=(m,src)=>{opt.dm.dist=Math.max(500,Math.min(42195,m));dmAuto();dmRender(src)};
+const dStep=d=>d<10000?500:1000;
+$('#d-plus').onclick=()=>{const d=opt.dm.dist,st=dStep(d);dSet(d>=42000?42195:Math.floor(d/st)*st+st)};
+$('#d-minus').onclick=()=>{const d=opt.dm.dist,st=dStep(d-1);dSet(Math.ceil(d/st)*st-st)};
+$('#d-r').addEventListener('input',e=>{let v=+e.target.value;if(v>=42000)v=42195;dSet(v,'r')});
+$('#d-p').addEventListener('input',()=>{const p=parseT($('#d-p').value,60);if(p>=120&&p<=1200){opt.dm.pace=Math.round(p);opt.dm.manual=true;dmRender('p')}});
+$('#d-t').addEventListener('input',()=>{const t=parseT($('#d-t').value,60);if(t>0){const p=Math.round(t/(opt.dm.dist/1000));if(p>=120&&p<=1200){opt.dm.pace=p;opt.dm.manual=true;dmRender('t')}}});
+$('#d-w').addEventListener('click',e=>{const b=e.target.closest('button');if(b){opt.dm.warm=+b.dataset.v;dmRender()}});
+$('#p-list').addEventListener('click',e=>{if(!e.target.closest('#d-open'))return;dmRender();showView('p-dist',true)});
+const dmBack=()=>{renderPresets()};
+$('#d-back').onclick=()=>{renderPresets();$('#p-back').onclick()};
+$('#d-start').onclick=()=>start(dmW());
+$('#d-save').onclick=()=>{const D=opt.dm,w={...dmW(),lvl:'egna'};const ex=D.id&&saved.find(x=>x.id==D.id);if(ex)Object.assign(ex,w,{id:ex.id});else{w.id='u'+Date.now();saved.push(w);D.id=w.id}
+ LS.set('ic_saved',saved);dmRender();$('#d-save').textContent='Sparat ✓';setTimeout(()=>$('#d-save').textContent='Spara som eget pass',1500)};
+$('#d-del').onclick=()=>{saved=saved.filter(x=>x.id!=opt.dm.id);LS.set('ic_saved',saved);opt.dm.id='';$('#d-back').onclick()};
+renderPresets();dmRender();
+/* Coachning under distansen */
+function dmCoach(s,e){const w=R.w,d=repDist(),P=w.pace,T=performance.now();
+ if(!R.trk)R.trk=[];if(!R.trk.length||e-R.trk[R.trk.length-1][0]>=1)R.trk.push([e,d]);while(R.trk.length>40)R.trk.shift();
+ const exp=e*1000/P,ahead=Math.round((d-exp)*P/1000);R.ahead=ahead;
+ let cp=0;const old=R.trk.find(x=>e-x[0]<=22&&e-x[0]>=12);if(old&&d-old[1]>=25)cp=(e-old[0])/((d-old[1])/1000);else if(!G.on&&R.live)cp=1000/R.live;R.cp=cp;
+ const busy=DK.sp||(T-(R.lastSay||0)<9000);const say=t=>{R.lastSay=T;speak(t)};
+ const km=Math.floor(d/1000);if(km>(R.km||0)&&d<s.dist-150){const kt=e-(R.kmE||0);R.km=km;R.kmE=e;say(`${km} kilometer. ${sayT(kt)}. `+(Math.abs(ahead)<3?'Precis enligt plan.':ahead>0?`${ahead} sekunder före plan.`:`${-ahead} sekunder efter plan.`));R.lastC=T;return}
+ const left=s.dist-d;
+ if(s.dist>=1500&&left<=500&&left>150&&once('500')){say('500 meter kvar. '+(ahead<-3?'Öka nu, du kan ta igen det!':'Håll farten, starkt!'));return}
+ if(left<=100&&once('100')){say('Hundra meter kvar, spurta!');return}
+ if(d>=s.dist/2&&s.dist>=2000&&once('half')&&!busy){say('Halvvägs! '+(Math.abs(ahead)<3?'Precis enligt plan.':ahead>0?`${ahead} sekunder före.`:`${-ahead} sekunder efter.`));return}
+ if(busy||e<30||!cp||left<=150)return;
+ /* Styrfart: målfarten, justerad så att ett underskott/överskott jämnas ut över resten av loppet (högst ±10 s/km) */
+ const remKm=Math.max(left/1000,.3),adj=Math.max(-10,Math.min(10,ahead/Math.max(remKm,2))),steer=P+adj,dev=cp-steer,tol=Math.max(5,P*.02);
+ const typ=dev>tol?'up':dev<-tol?'down':'ok',same=typ==R.lastTyp,gap=T-(R.lastC||0);
+ if(typ!='ok'&&gap<(same?45000:20000))return;if(typ=='ok'&&gap<(R.lastTyp=='ok'?120000:30000))return;
+ R.lastC=T;R.lastTyp=typ;
+ if(typ=='up')say(`Öka lite. Du springer i ${fmt(cp)}`+(ahead<-5?`, sikta på ${fmt(steer)} så tar du igen tiden.`:`, målet är ${fmt(P)}.`));
+ else if(typ=='down')say(ahead<-5?`Lite för snabbt. Du tar in tid, men sikta på ${fmt(steer)} så orkar du hela vägen.`:`Sakta ner lite, du springer i ${fmt(cp)}.`+(ahead>5?` Du ligger ${ahead} sekunder före – spara krafterna.`:` Målet är ${fmt(P)}.`));
+ else say(ahead<-5?`Bra, nu tar du in tid. ${-ahead} sekunder kvar att hämta.`:ahead>5?`Bra fart. Du ligger ${ahead} sekunder före planen.`:'Perfekt fart, håll den här!')}
 /* ---------- Logg ---------- */
 function renderLog(){$('#log').innerHTML=hist.length?hist.map(h=>{const s=stats(h.res),dd=dists(h.res,h.ph);return`<div class="card"><h2 style="font-size:24px;margin:0">${esc(h.name)}</h2><p class="mut" style="margin:2px 0 0">${esc(h.date)} · ${fmt(h.tot)}${s?` · intervallsnitt ${fmt(s.avg)}/km (${(s.m/s.sec*3.6).toFixed(1).replace('.',',')} km/h)`:''}${dd.total?` · total sträcka ${fmtKm(dd.total)}`:''}</p>${resTable(h.res,h.w||{})}</div>`}).join(''):'<div class="card"><h2>Inga pass än</h2><p class="mut">Kör ditt första pass så hamnar resultatet här, med tid och tempo per intervall.</p></div>';$('#clr').hidden=!hist.length}
 let clrArm=0;$('#clr').onclick=()=>{if(!clrArm){clrArm=setTimeout(()=>{clrArm=0;$('#clr').textContent='Rensa loggen'},3000);$('#clr').textContent='Tryck igen för att rensa';return}clearTimeout(clrArm);clrArm=0;hist=[];LS.set('ic_hist',hist);$('#clr').textContent='Rensa loggen';renderLog()};
 
-/* ---------- Kalkylator ---------- */
-const QD=[[400,'400 m'],[800,'800 m'],[1000,'1 km'],[5000,'5 km'],[10000,'10 km'],[21097.5,'Halvmara'],[42195,'Maraton']];
-$('#ca-q').innerHTML=QD.map(([m,l])=>`<button data-m="${m}">${l}</button>`).join('');
-$('#ca-q').onclick=e=>{const b=e.target.closest('button');if(b){$('#ca-d').value=b.dataset.m;calcA()}};
-function calcA(){const m=parseFloat($('#ca-d').value),t=parseT($('#ca-t').value,60);if(!(m>0&&t>0)){$('#ca-p').textContent='–';$('#ca-k').textContent='–';$('#ca-x').textContent='Fyll i distans och tid.';return}
- const p=t/(m/1000);$('#ca-p').textContent=fmt(p);$('#ca-k').textContent=kmh(p).toFixed(2).replace('.',',');
- $('#ca-x').textContent=`${(m/t).toFixed(2).replace('.',',')} m/s · ${fmt(p*.4)} per 400-metersvarv · ${fmt(p*.1)} per 100 m · 5 km på ${fmt(p*5)} · 10 km på ${fmt(p*10)}`}
-function calcB(src){if(src=='p'){const p=parseT($('#cb-p').value,60);if(p>0)$('#cb-k').value=kmh(p).toFixed(2).replace('.',',')}else{const k=parseFloat($('#cb-k').value.replace(',','.'));if(k>0){$('#cb-p').value=fmt(3600/k);$('#cb-p')._show()}}
- const p=parseT($('#cb-p').value,60);$('#cb-x').textContent=p>0?`${(1000/p).toFixed(2).replace('.',',')} m/s · 400 m på ${fmt(p*.4)} · 1 km på ${fmt(p)}`:''}
-function calcC(){const p=parseT($('#cc-p').value,60);const D=[[100,'100 m'],[200,'200 m'],[400,'400 m'],[800,'800 m'],[1000,'1 000 m'],[1500,'1 500 m'],[3000,'3 000 m'],[5000,'5 km'],[10000,'10 km'],[21097.5,'Halvmaraton'],[42195,'Maraton']];
- $('#cc-t').innerHTML=p>0?D.map(([m,l])=>`<tr><td>${l}</td><td>${fmt(p*m/1000)}</td></tr>`).join(''):'<tr><td colspan="2">Skriv ett tempo, t.ex. 4:30</td></tr>'}
-['ca-d','ca-t'].forEach(i=>$('#'+i).addEventListener('input',calcA));
-$('#cb-p').addEventListener('input',()=>calcB('p'));$('#cb-k').addEventListener('input',()=>calcB('k'));$('#cc-p').addEventListener('input',calcC);
-
-fillForm();renderPresets();renderPass();calcA();calcB('p');calcC();
+fillForm();renderPresets();renderPass();
 }
 </script>
 </body></html>

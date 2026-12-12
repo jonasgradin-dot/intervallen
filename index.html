@@ -280,9 +280,9 @@ $$('.tabs button').forEach(b=>b.onclick=()=>{$$('.tabs button').forEach(x=>x.set
 /* ---------- Ljud och röst ---------- */
 let AC=null,wake=null;
 function ensureAudio(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume()}catch(e){}try{speechSynthesis.getVoices()}catch(e){}}
-function beep(f,d){f=f||660;d=d||.15;if(AC)try{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+.01;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.28,t+.01);g.gain.exponentialRampToValueAtTime(.0005,t+d);g.gain.linearRampToValueAtTime(0,t+d+.02);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.05)}catch(e){}try{navigator.vibrate&&navigator.vibrate(Math.round(d*1000))}catch(e){}}
+function beep(f,d){f=f||660;d=d||.15;if(apOK())apPlay(toneUrl(f,d),1);else if(AC)try{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+.01;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.28,t+.01);g.gain.exponentialRampToValueAtTime(.0005,t+d);g.gain.linearRampToValueAtTime(0,t+d+.02);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.05)}catch(e){}try{navigator.vibrate&&navigator.vibrate(Math.round(d*1000))}catch(e){}}
 function speak(t){$('#r-msg').textContent=t;if(!opt.voice)return;if(R&&R.hold){R.hold=0;setTimeout(()=>{if(R&&!R.pausedAt)speak(t)},1400);return}
- try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='sv-SE';u.rate=1.05;const v=speechSynthesis.getVoices().find(v=>/^sv/i.test(v.lang));if(v)u.voice=v;
+ try{SIL=null;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='sv-SE';u.rate=1.05;const v=speechSynthesis.getVoices().find(v=>/^sv/i.test(v.lang));if(v)u.voice=v;
   u.onstart=()=>{DK.sp=1;duckTick()};u.onend=u.onerror=()=>{DK.sp=0;duckTick()};DK.spT=performance.now();duckTick();speechSynthesis.speak(u)}catch(e){}}
 async function lockWake(){try{wake=await navigator.wakeLock.request('screen')}catch(e){}}
 const PEP=['Bra steg, håll formen!','Avslappnade axlar, aktiva armar.','Du äger det här!','Andas, håll rytmen.','Stark nu, hela vägen in!','Snyggt jobbat, fortsätt så.'];
@@ -296,7 +296,7 @@ async function decB64(str){const bin=atob(str),u=new Uint8Array(bin.length);for(
 function nrm(b,peak){let m=0;for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++)m=Math.max(m,Math.abs(d[i]))}const k=m?peak/m:1;for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++)d[i]*=k}return b}
 async function loadBells(){if(MB.b1||MB.busy||!OAC)return;MB.busy=1;try{MB.b1=nrm(await decB64(BELL_SMALL),.34);MB.b2=nrm(await decB64(BELL_BIG),.95)}catch(e){}MB.busy=0}
 setTimeout(loadBells,300);
-function bell(t,big){if(big)DK.bellT=performance.now();try{navigator.vibrate&&navigator.vibrate(big?[400,100,400]:60)}catch(e){}if(!MB.b1||!AC)return;
+function bell(t,big){if(big)DK.bellT=performance.now();try{navigator.vibrate&&navigator.vibrate(big?[400,100,400]:60)}catch(e){}if(apOK()){apPlay(big?BELL_URL[1]:BELL_URL[0],big?.92:1.15);return}if(!MB.b1||!AC)return;
  const s=AC.createBufferSource();s.buffer=big?MB.b2:MB.b1;s.playbackRate.value=big?.92:1.15;s.connect(AC.destination);s.start(t)}
 
 /* ---------- Spotify-musik: be telefonen sänka annat ljud när coachen pratar och klockorna slår ---------- */
@@ -307,13 +307,33 @@ function duckWant(){if(!R||R.pausedAt)return false;const T=performance.now();
  const s=R.st[R.i];if(!s||!s.dur)return false;const left=s.dur-el(),nx=R.st[R.i+1];
  if(s.k=='work'&&(!nx||nx.k!='work')&&left<=6.2)return true;if(nx&&nx.k=='work'&&s.k!='work'&&left<=4.2)return true;return false}
 function audioSession(t){try{navigator.audioSession&&(navigator.audioSession.type=t)}catch(e){}}
-function duckTick(){const d=duckWant();if(d===DK.on)return;DK.on=d;audioSession(d?'transient':'ambient')}
+/* Android/Chrome: korta ljud (under 5 s) spelas som <audio>, då sänker telefonen annan musik (som Spotify) medan de hörs.
+   Ett nästan ohörbart "bärljud" hålls igång under hela nedräkningen så att musiken ligger kvar nere utan att pumpa.
+   iPhone: Safari sänker annan musik medan talsyntesen pratar, så där används en tyst röst under nedräkningen. */
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);
+const AP=[];let apI=0,CAR=null;
+const apOK=()=>!IOS&&AP.length>0;
+function wavUrl(n,sr,fill){const b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+ w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+ for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,fill(i/sr)))*32767,true);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+const TONES={};
+function toneUrl(f,d){const k=f+'_'+d;return TONES[k]||(TONES[k]=wavUrl(Math.round((d+.05)*22050),22050,t=>{const a=t<.01?t/.01:Math.exp(-6.2*(t-.01)/d);return .5*a*Math.sin(2*Math.PI*f*t)}))}
+const BELL_URL=['data:audio/mpeg;base64,'+BELL_SMALL,'data:audio/mpeg;base64,'+BELL_BIG];
+function apInit(){if(IOS||AP.length)return;try{const sil=wavUrl(2205,22050,()=>0);for(let i=0;i<8;i++){const a=new Audio();a.src=sil;a.preload='auto';const p=a.play();if(p&&p.catch)p.catch(()=>{});AP.push(a)}
+  CAR=new Audio(wavUrl(4.6*8000|0,8000,t=>.0012*Math.sin(2*Math.PI*120*t)));CAR.preload='auto';CAR.onended=()=>{if(DK.on){CAR.currentTime=0;CAR.play().catch(()=>{})}}}catch(e){AP.length=0}}
+function apPlay(url,rate){const a=AP[apI++%AP.length];try{a.pause();a.src=url;a.playbackRate=rate||1;a.preservesPitch=a.mozPreservesPitch=a.webkitPreservesPitch=false;a.volume=1;a.play().catch(()=>{})}catch(e){}}
+let SIL=null;
+function iosHold(on){if(!IOS||!opt.voice&&false)return;try{if(on){if(DK.sp||SIL)return;const u=new SpeechSynthesisUtterance('…');u.lang='sv-SE';u.volume=0;u.rate=.5;SIL=u;u.onend=u.onerror=()=>{if(SIL===u){SIL=null;if(DK.on&&!DK.sp)iosHold(true)}};speechSynthesis.speak(u)}
+ else if(SIL){SIL=null;if(!DK.sp)speechSynthesis.cancel()}}catch(e){}}
+function duckTick(){const d=duckWant();if(d===DK.on)return;DK.on=d;
+ if(CAR){try{if(d){CAR.currentTime=0;CAR.play().catch(()=>{})}else CAR.pause()}catch(e){}}
+ iosHold(d)}
 
 /* ---------- Löpare ---------- */
 let R=null;
 const now=()=>performance.now();
 const el=()=>((R.pausedAt||now())-R.t0)/1000;
-function start(){readForm();ensureAudio();loadBells();audioSession('ambient');const st=buildSteps(cur);if(!st.length)return;
+function start(){readForm();ensureAudio();apInit();loadBells();audioSession('ambient');const st=buildSteps(cur);if(!st.length)return;
  R={ph:{},w:{...cur},st,i:-1,t0:0,pausedAt:0,fired:{},res:[],fb:'',begin:now(),pauseTot:0,date:new Date()};
  lockWake();if(opt.gps&&!G.on)gpsOn();$('#run').hidden=false;$('#r-live').hidden=false;$('#r-fin').hidden=true;document.body.style.overflow='hidden';$('#r-reps').innerHTML='';
  beep(880,.3);next();R.tm=setInterval(tick,100)}
@@ -401,14 +421,14 @@ $('#r-skip').onclick=()=>{if(R.pausedAt)$('#r-pause').onclick();const s=R.st[R.i
 let stopArm=0;$('#r-stop').onclick=()=>{if(!R){close();return}if(!stopArm){stopArm=setTimeout(()=>{stopArm=0;$('#r-stop').textContent='Avsluta'},3000);$('#r-stop').textContent='Tryck igen';return}clearTimeout(stopArm);stopArm=0;$('#r-stop').textContent='Avsluta';if(R.res.length)finish();else close()};
 $('#r-voice').onclick=()=>{opt.voice=!opt.voice;LS.set('ic_opt',opt);$('#r-voice').textContent='Röst: '+(opt.voice?'på':'av');if(!opt.voice)try{speechSynthesis.cancel()}catch(e){}};
 $('#r-voice').textContent='Röst: '+(opt.voice?'på':'av');
-function close(){if(R)clearInterval(R.tm);if(G.on){const k=opt.gps;gpsOff();opt.gps=k;LS.set('ic_opt',opt)}R=null;$('#run').hidden=true;document.body.style.overflow='';try{wake&&wake.release()}catch(e){}try{speechSynthesis.cancel()}catch(e){}}
+function close(){if(R)clearInterval(R.tm);try{CAR&&CAR.pause()}catch(e){}DK.on=false;if(G.on){const k=opt.gps;gpsOff();opt.gps=k;LS.set('ic_opt',opt)}R=null;$('#run').hidden=true;document.body.style.overflow='';try{wake&&wake.release()}catch(e){}try{speechSynthesis.cancel()}catch(e){}}
 /* Fart räknas bara på intervallarbetet: total intervallsträcka / total intervalltid */
 function stats(res){const r=res.filter(x=>x.m);if(!r.length)return null;const m=r.reduce((a,x)=>a+x.m,0),sec=r.reduce((a,x)=>a+x.sec,0),p=r.map(x=>x.sec/(x.m/1000));return{avg:sec/(m/1000),m,sec,best:Math.min(...p),worst:Math.max(...p)}}
 function dists(res,ph){ph=ph||{};const work=res.reduce((a,x)=>a+(x.m||0),0),o={warm:ph.warm||0,work,rest:ph.rest||0,cool:ph.cool||0};o.total=o.warm+o.work+o.rest+o.cool;return o}
 function distHtml(d){if(!d.total)return'';const parts=[['Uppvärmning',d.warm],['Intervaller',d.work],['Vila',d.rest],['Nedvarvning',d.cool]].filter(x=>x[1]).map(x=>`${x[0]} ${fmtKm(x[1])}`).join(' · ');return`<p class="num" style="font-size:30px;margin:14px 0 0">Total sträcka ${fmtKm(d.total)}</p><p style="margin:2px 0 0;opacity:.85">${parts}</p>`}
 const sayKm=m=>(m/1000).toFixed(2).replace('.',',')+' kilometer';
 function resTable(res,w){if(!res.some(r=>r.m))return`<p>${res.length} intervaller · ${fmt(res.reduce((a,r)=>a+r.sec,0))} arbetstid. Mät farten med varvknappen eller GPS för tempo per intervall.</p>`;return`<table><thead><tr><th>#</th><th>Tid</th><th>Distans</th><th>Tempo</th><th>km/h</th>${w.pace?'<th>Mot mål</th>':''}</tr></thead><tbody>${(res.some(r=>r.m)?res.filter(r=>r.m):res).map(r=>{const p=r.m?r.sec/(r.m/1000):0;const d=p&&w.pace?(p-w.pace)*r.m/1000:null;return`<tr><td>${r.n}</td><td>${fmt(r.sec)}</td><td>${r.m?fmtKm(r.m):'–'}</td><td>${p?fmt(p):'–'}</td><td>${p?kmh(p).toFixed(1):'–'}</td>${w.pace?`<td>${d==null?'–':(d>0?'+':d<0?'−':'±')+Math.abs(d).toFixed(0)+' s'}</td>`:''}</tr>`}).join('')}</tbody></table>`}
-function finish(){clearInterval(R.tm);recordStep();const st=stats(R.res),w=R.w,tot=(now()-R.begin-R.pauseTot)/1000,dd=dists(R.res,R.ph);
+function finish(){clearInterval(R.tm);try{CAR&&CAR.pause()}catch(e){}DK.on=false;recordStep();const st=stats(R.res),w=R.w,tot=(now()-R.begin-R.pauseTot)/1000,dd=dists(R.res,R.ph);
  const entry={date:R.date.toLocaleString('sv-SE',{dateStyle:'medium',timeStyle:'short'}),name:w.name,w,res:R.res.map(({n,sec,m})=>({n,sec:Math.round(sec*10)/10,m})),tot,ph:{...R.ph}};
  if(R.res.length){hist.unshift(entry);LS.set('ic_hist',hist.slice(0,100))}
  speak('Passet är klart. Riktigt bra jobbat!'+(st?` Snittempo på intervallerna ${sayP(st.avg)}.`:'')+(dd.total?` Total sträcka ${sayKm(dd.total)}.`:''));beep(990,.6);

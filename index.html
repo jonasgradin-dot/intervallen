@@ -65,6 +65,7 @@ label{display:block;font-size:13px;color:var(--mut);font-weight:600}
 .pnew{border-style:dashed;justify-content:center;display:flex!important;font-weight:700}
 .plist .k{font-size:13px;color:var(--red);font-weight:700}.plist .n{font-family:"Barlow Condensed",sans-serif;font-size:24px;font-weight:800;line-height:1.1}
 .plist .d{grid-column:1/-1;font-size:14px;color:var(--mut);font-weight:400;line-height:1.4}.plist .x{grid-row:1/3;grid-column:2;align-self:center;font-size:14px;text-align:right;white-space:nowrap}
+.agerow{margin:2px 0 10px}.agerow>span{display:block;font-weight:700;font-size:14px;margin-bottom:6px}.agerow .chips#age{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:0}.agerow .chips#age button{min-height:40px;padding:4px 2px;font-size:14px;white-space:nowrap;justify-content:center}
 .lvlbar{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-radius:14px;overflow:hidden;background:linear-gradient(90deg,#24a865 0%,#7fb43a 22%,#f39a2b 50%,#ef6a33 75%,#dc3f36 100%);margin-top:4px}
 .lvlbar button{white-space:nowrap;padding:8px 4px;border:0;border-radius:0;background:transparent;color:#fff;font-weight:700;font-size:15px;min-height:52px;text-shadow:0 1px 2px rgba(0,0,0,.3);transition:background .2s,box-shadow .2s}
 .lvlbar button+button{border-left:1px solid rgba(255,255,255,.35)}
@@ -91,7 +92,9 @@ details summary{cursor:pointer;list-style-position:outside}.res-card li{margin:8
 <main class="wrap">
 <section id="v-pass">
  <div id="p-list">
-  <div class="card"><h2>Färdiga pass</h2><div class="lvlbar" id="lvl"><button data-l="nyb">Nybörjare</button><button data-l="mot">Motionär</button><button data-l="lop">Löpare</button></div><div class="plist" id="presets"></div></div>
+  <div class="card"><h2>Färdiga pass</h2><div class="agerow"><span class="mut">Ålder (år)</span><div class="chips" id="age"><button data-a="18-24">18–24</button><button data-a="25-44">25–44</button><button data-a="45-64">45–64</button><button data-a="65-74">65–74</button><button data-a="75+">75+</button></div></div>
+    <div class="lvlbar" id="lvl"><button data-l="nyb">Nybörjare</button><button data-l="mot">Motionär</button><button data-l="lop">Löpare</button></div><div class="plist" id="presets"></div></div>
+  <div class="card"><h2>Promenad</h2><div class="plist" id="walks"></div></div>
   <div class="card"><h2>Egna pass</h2><div id="own"></div></div>
   <details class="card res-card"><summary><h2 style="display:inline">Vad säger forskningen?</h2></summary>
     <ul>
@@ -108,11 +111,11 @@ details summary{cursor:pointer;list-style-position:outside}.res-card li{margin:8
  <div id="p-dist" hidden>
   <button id="d-back" class="back">← Alla pass</button>
   <div class="card">
-    <p class="mut" style="margin:0;font-weight:700;color:var(--red)">Fartcoach</p><h2 id="d-head" class="phead"></h2><p id="d-sub" style="margin:2px 0 2px;font-weight:600"></p><p class="mut" id="d-lvl" style="margin:0 0 12px"></p>
+    <p class="mut" id="d-kick" style="margin:0;font-weight:700;color:var(--red)">Fartcoach</p><h2 id="d-head" class="phead"></h2><p id="d-sub" style="margin:2px 0 2px;font-weight:600"></p><p class="mut" id="d-lvl" style="margin:0 0 12px"></p>
     <label>Distans</label><div class="chips" id="d-q" style="margin-top:6px"></div>
     <div class="dstep"><button id="d-minus" aria-label="Kortare distans">−</button><b id="d-val" class="num"></b><button id="d-plus" aria-label="Längre distans">+</button></div><input type="range" id="d-r" min="500" max="42195" step="500" aria-label="Distans">
     <div style="margin-top:12px"><label for="d-p">Fart (min/km)</label><input id="d-p" data-tp data-step="5"></div>
-    <div style="margin-top:12px"><label for="d-t">… eller måltid</label><input id="d-t" data-tp data-h data-step="5"></div>
+    <div style="margin-top:12px"><label for="d-t">… eller totaltid</label><input id="d-t" data-tp data-h data-step="5"></div>
     <label style="margin-top:14px">Uppvärmning</label><div class="seg" id="d-w"><button data-v="0">Ingen</button><button data-v="5">5 min</button><button data-v="10">10 min</button></div>
     <div class="gain" id="d-gain" style="margin-top:14px"></div>
     <div class="gain" style="margin-top:10px"><h3>Så coachar coachen</h3><ul>
@@ -244,10 +247,12 @@ const kmh=p=>p>0?(3600/p):0;
 const fmtKm=m=>m>=1000?(m/1000).toLocaleString('sv-SE',{maximumFractionDigits:2})+' km':Math.round(m)+' m';
 
 const LV={nyb:'Nybörjare',mot:'Motionär',lop:'Löpare'};
-const KIND={v44:'Långa VO₂max-intervaller',l8:'Långa tröskelintervaller',s3015:'Korta intervaller 30/15',s4515:'Korta intervaller 45/15',s1515:'Korta intervaller 15/15',b102030:'10-20-30'};
+const KIND={wjap:'Japansk intervallgång',wmeal:'Promenad efter maten',v44:'Långa VO₂max-intervaller',l8:'Långa tröskelintervaller',s3015:'Korta intervaller 30/15',s4515:'Korta intervaller 45/15',s1515:'Korta intervaller 15/15',b102030:'10-20-30'};
 const SEGS=[[30,'Lugnt tempo'],[20,'Högt tempo'],[10,'Spurt!']];
 const P=(lvl,kind,name,sets,reps,work,rest,setRest,pace,warm,cool,desc,segs)=>({id:lvl+'-'+kind,lvl,kind,name,type:'time',sets,reps,work,rest,setRest,pace,warm,cool,desc,segs:segs||null,dist:0});
 const PRESETS=[
+ {id:'w-jap',lvl:'walk',walk:true,kind:'wjap',title:'3+3 min',name:'Japansk intervallgång',type:'time',sets:1,reps:5,work:180,rest:180,setRest:0,pace:600,warm:0,cool:0,desc:'Fem omgångar med 3 minuter snabb gång och 3 minuter lugn gång. Gå så snabbt att du blir andfådd men kan säga korta meningar. Minst fyra dagar i veckan.'},
+ {id:'w-meal',lvl:'walk',walk:true,kind:'wmeal',title:'15 min',name:'Promenad efter maten',type:'time',sets:1,reps:1,work:900,rest:0,setRest:0,pace:0,warm:0,cool:0,desc:'En lugn promenad direkt efter maten. Gå i bekväm takt.'},
  P('nyb','v44','4 × 2 min',1,4,120,120,0,390,10,5,'Första steget mot 4×4. Hårt men kontrollerat, du ska orka alla fyra. Lugn jogg eller gång i vilan.'),
  P('nyb','l8','3 × 4 min',1,3,240,120,0,420,10,5,'Behagligt jobbigt – du kan säga korta meningar. Bygger uthållighet med låg risk.'),
  P('nyb','s3015','2 × 6 × 30/15',2,6,30,15,180,375,10,5,'30 s snabbt, 15 s lugn jogg. Tre minuters vila mellan serierna.'),
@@ -270,7 +275,22 @@ function norm(p){if(!p)return p;if(!p.sets)p.sets=1;if(p.setRest==null)p.setRest
 const DEF=()=>({...PRESETS.find(p=>p.id=='mot-v44')});
 let saved=LS.get('ic_saved',[]).map(norm),cur=norm(LS.get('ic_cur',null)),hist=LS.get('ic_hist',[]);
 if(!cur||(cur.lvl&&cur.lvl!='egna'&&!PRESETS.some(p=>p.id==cur.id)))cur=DEF();
-let opt={voice:true,mark:100,...LS.get('ic_opt',{})};delete opt.music;delete opt.vol;delete opt.song;delete opt.src;delete opt.sp;let lvl=['nyb','mot','lop'].includes(cur.lvl)?cur.lvl:'mot';
+let opt={voice:true,mark:100,...LS.get('ic_opt',{})};delete opt.music;delete opt.vol;delete opt.song;delete opt.src;delete opt.sp;
+/* Åldersgrupper (samma som i styrkeappen). run/walk: faktor på föreslagen fart/takt; rest: faktor på vila; reps: faktor på antal drag; warm: minsta uppvärmning (min) */
+const AGES=[['18-24','18–24'],['25-44','25–44'],['45-64','45–64'],['65-74','65–74'],['75+','75+']];
+const AGEF={'18-24':{run:1,walk:1,rest:1,reps:1,warm:0},'25-44':{run:1,walk:1,rest:1,reps:1,warm:0},'45-64':{run:1.07,walk:1.03,rest:1.15,reps:1,warm:10},'65-74':{run:1.18,walk:1.08,rest:1.3,reps:.85,warm:12},'75+':{run:1.32,walk:1.18,rest:1.5,reps:.75,warm:15}};
+if(!AGEF[opt.age])opt.age='25-44';const ageF=k=>AGEF[opt.age][k];const ageL=()=>AGES.find(a=>a[0]==opt.age)[1]+' år';
+const AGETIP={'18-24':'18–24 år: kroppen svarar snabbt på träning – ett bra läge att bygga kondition, teknik och goda vanor.',
+ '25-44':'25–44 år: konditionen är som högst nu – regelbunden träning håller den kvar.',
+ '45-64':'45–64 år: konditionen sjunker med åldern, men regelbunden träning bromsar nedgången tydligt. Passen har längre uppvärmning, lite längre vila och lugnare fart.',
+ '65-74':'65–74 år: intervaller fungerar även nu – i norska Generation 100 tränade drygt 1 500 personer i 70-årsåldern intervaller två gånger i veckan i fem år och fick bättre kondition och livskvalitet. Passen har färre drag, längre vila och lugnare fart.',
+ '75+':'75+ år: regelbundenhet är viktigast. Längre uppvärmning och vila, färre drag och lugnare fart minskar skaderisken. Rådgör med vårdcentralen vid hjärt- eller lungsjukdom.'};
+const ageLi=()=>`<li><b>${esc(AGETIP[opt.age])}</b></li>`;
+const r5=x=>Math.round(x/5)*5;
+function applyAge(){const A=AGEF[opt.age];PRESETS.forEach(p=>{if(!p.b)p.b={pace:p.pace,rest:p.rest,setRest:p.setRest,reps:p.reps,warm:p.warm};const b=p.b;
+ if(p.walk){p.pace=b.pace?r5(b.pace*A.walk):0;return}
+ p.pace=b.pace?r5(b.pace*A.run):0;const rr=v=>v>=60?Math.round(v/30)*30:r5(v);p.rest=b.rest?rr(b.rest*A.rest):0;p.setRest=b.setRest?rr(b.setRest*A.rest):0;p.reps=p.segs?b.reps:Math.max(2,Math.round(b.reps*A.reps));p.warm=b.warm?Math.max(b.warm,A.warm):0})}
+let lvl=['nyb','mot','lop'].includes(cur.lvl)?cur.lvl:'mot';
 
 /* ---------- Pass ---------- */
 function workEst(w){return w.work}
@@ -280,17 +300,18 @@ function buildSteps(w){const s=[],S=w.sets||1;let n=0;if(w.warm>0)s.push({k:'war
   if(i<w.reps){if(w.rest>0)s.push({k:'rest',n,dur:w.rest})}else if(a<S&&(w.setRest||w.rest)>0)s.push({k:'rest',n,dur:w.setRest||w.rest,long:1})}
  if(w.cool>0)s.push({k:'cool',dur:w.cool*60});return s}
 const totT=w=>buildSteps(w).reduce((a,x)=>a+(x.dur||x.target||0),0);
-function tgtTxt(p){return p.pace?fmt(p.pace)+' /km':'efter känsla'}
+function tgtTxt(p){if(p.walk)return p.pace?kmhS(p.pace)+' km/h':'bekväm takt';return p.pace?fmt(p.pace)+' /km':'efter känsla'}
 const mins=x=>{const m=x/60;return(Number.isInteger(m)?m:m.toFixed(1).replace('.',','))};
 function kindOf(p){if(p.mode=='dist')return'dist';if(p.segs)return'b102030';if(p.work<=20)return's1515';if(p.work<=35)return's3015';if(p.work<60)return's4515';if(p.work<=300)return'v44';return'l8'}
-function head(p){if(p.mode=='dist')return fmtKm(p.dist);if(p.segs)return'10-20-30';if(p.work<60)return`${p.work}/${p.rest}`;return`${p.reps} × ${mins(p.work)} min`}
-function sub(p){const S=p.sets||1;if(p.mode=='dist')return'Distans med fartcoach'+(p.warm?` · ${p.warm} min uppvärmning`:'');
+function head(p){if(p.title)return p.title;if(p.mode=='dist')return fmtKm(p.dist);if(p.segs)return'10-20-30';if(p.work<60)return`${p.work}/${p.rest}`;return`${p.reps} × ${mins(p.work)} min`}
+function sub(p){const S=p.sets||1;if(p.kind=='wjap')return'Japansk intervallgång · 5 omgångar';if(p.kind=='wmeal')return'Lugn promenad efter maten';if(p.mode=='dist')return(p.walk?'Promenad med fartcoach':'Distans med fartcoach')+(p.warm?` · ${p.warm} min uppvärmning`:'');
  if(p.segs)return`${S} block à 5 min · ${mins(p.setRest||p.rest)} min vila mellan`;
  if(p.work<60)return(S>1?`${S} serier × ${p.reps} drag`:`${p.reps} drag`)+(S>1&&p.setRest?` · ${mins(p.setRest)} min serievila`:'');
  return`${p.rest>=60?mins(p.rest)+' min':p.rest+' s'} vila`+(S>1?` · ${S} serier`:'')}
 function itemHtml(p){return`<button data-id="${esc(p.id)}"><span class="h">${esc(head(p))}</span><span class="x">${fmt(totT(p))}<br><span class="mut">${esc(tgtTxt(p))}</span></span><span class="s">${esc((p.lvl=='egna'&&p.mode!='dist'?p.name+' · ':'')+sub(p))}</span></button>`}
-function renderPresets(){if(lvl=='egna')lvl='mot';try{setTop()}catch(e){}$$('#lvl button').forEach(b=>b.classList.toggle('on',b.dataset.l==lvl));
+function renderPresets(){if(lvl=='egna')lvl='mot';applyAge();$$('#age button').forEach(b=>b.classList.toggle('on',b.dataset.a==opt.age));try{setTop()}catch(e){}$$('#lvl button').forEach(b=>b.classList.toggle('on',b.dataset.l==lvl));
  $('#presets').innerHTML=dmItem()+PRESETS.filter(p=>p.lvl==lvl).map(itemHtml).join('');
+ {const W=opt.dmWalk;if(W.id){W.id='';W.manual=false}if(WLV[lvl]&&!(W.manual&&W.lvl==lvl)){W.lvl=lvl;W.pace=WLV[lvl];W.manual=false}PRESETS.forEach(p=>{if(p.kind=='wjap'){if(!p.b)p.b={};p.b.pace=WJAP[lvl]}});applyAge();const t=Math.round(W.dist/1000*W.pace);$('#walks').innerHTML=`<button id="w-open" class="dmi"><span class="h">${fmtKm(W.dist)}</span><span class="x">${fmt(t)}<br><span class="mut">${kmhS(W.pace)} km/h</span></span><span class="s">Promenadcoach · coachen håller takten</span></button>`+PRESETS.filter(p=>p.lvl=='walk').map(itemHtml).join('')}
  $('#own').innerHTML=`<div class="newrow"><button class="pnew" data-new="dist"><span class="h">Distans</span><span class="s">Välj distans och fart – coachen håller farten</span></button><button class="pnew" data-new="int"><span class="h">Intervall</span><span class="s">Bygg serier, tid och vila</span></button></div>`
   +(saved.length?`<p class="mut" style="margin:12px 0 0;font-weight:600">Sparade pass</p><div class="plist">`+saved.map(p=>`<div class="sv">${itemHtml(p)}<button class="svx" data-delid="${esc(p.id)}" aria-label="Ta bort ${esc(head(p))}">×</button></div>`).join('')+'</div>':'')}
 $('#p-list').addEventListener('click',e=>{const x=e.target.closest('[data-delid]');if(!x)return;e.stopPropagation();if(x.dataset.arm){saved=saved.filter(s=>s.id!=x.dataset.delid);LS.set('ic_saved',saved);renderPresets()}else{x.dataset.arm=1;x.textContent='Ta bort?';x.classList.add('arm');setTimeout(()=>{if(x.isConnected){delete x.dataset.arm;x.textContent='×';x.classList.remove('arm')}},3000)}},true);
@@ -299,29 +320,31 @@ function fillForm(){$('#f-name').value=cur.name;$('#f-sets').value=cur.sets||1;$
 function setType(){$('#wrap-srest').hidden=(cur.sets||1)<2;$('#segnote').hidden=!cur.segs}
 function readForm(){cur.name=$('#f-name').value.trim()||'Mitt pass';cur.type='time';cur.sets=Math.max(1,Math.min(10,parseInt($('#f-sets').value)||1));cur.reps=Math.max(1,Math.min(50,parseInt($('#f-reps').value)||1));cur.work=Math.max(5,parseT($('#f-work').value,1)||60);cur.rest=Math.max(0,parseT($('#f-rest').value,1));cur.setRest=Math.max(0,parseT($('#f-srest').value,1));cur.pace=parseT($('#f-pace').value,60);cur.warm=Math.max(0,parseFloat($('#f-warm').value)||0);cur.cool=Math.max(0,parseFloat($('#f-cool').value)||0);if(cur.segs&&cur.work!=60)cur.segs=null;setType()}
 const GAIN={
+ wjap:{t:'Kondition, benstyrka och blodtryck',b:['Snabb gång på minst 70 % av maxförmågan varvat med lugn gång – lagom hårt för de flesta.','Gav 13–17 % starkare lårmuskler och 9 % högre syreupptag på fem månader, och sänkte blodtrycket mer än jämn promenad (Nemoto m.fl. 2007).','I över 8 700 medelålders och äldre ökade syreupptaget med 15 % och symtomen på livsstilssjukdomar minskade med 20 % (Nose m.fl.).']},
+ wmeal:{t:'Blodsocker efter maten',b:['Rörelse efter maten sänker blodsockertoppen mer än rörelse före maten.','Även 2–5 minuters lätt gång jämnar ut blodsocker och insulin jämfört med att sitta kvar.','Ju närmare måltiden, desto större effekt.']},
  v44:{t:'Maximalt syreupptag (kondition)',b:['Hjärtat pumpar mer blod per slag, så musklerna får mer syre.','Höjer taket för hur hårt du kan springa länge – märks från 1 500 m upp till milen.','Klassiska 4×4 höjde syreupptaget mer än lugn distans- och tröskelträning (Helgerud m.fl. 2007).']},
  l8:{t:'Tröskel och fartuthållighet',b:['Flyttar upp farten du kan hålla innan mjölksyran tar över.','Vänjer kroppen vid att hålla jämn, hög fart länge – ger mycket för 5 km, milen och halvmaran.','Lång tid nära max gav större förbättring än 4×4 hos tränade motionärer (Seiler m.fl. 2013).']},
  s3015:{t:'Syreupptag med mycket tid nära max',b:['Den korta vilan håller pulsen uppe, så du får mer tid nära maxpuls än med långa intervaller.','Stärker syreupptaget och förmågan att återhämta dig snabbt mellan ansträngningar.','Gav bättre prestation än långa intervaller hos tränade (Rønnestad m.fl.).']},
  s4515:{t:'Fartuthållighet nära max',b:['Längre drag än 30/15 ger ännu mer tid nära maxpuls per serie.','Tränar kroppen att hålla hög fart trots trötthet och mjölksyra – nyttigt för 3–10 km.','Stödet är indirekt: det fungerar som 30/15, men just 45/15 är inte studerat över flera veckor.']},
  s1515:{t:'Fart, löpekonomi och syreupptag',b:['Korta ryck låter dig springa fortare än tävlingsfart utan att bli helt slut.','Förbättrar löpsteget och hur effektivt du springer (löpekonomi).','Lika lång vila håller ändå pulsen högt, så även konditionen stärks – ett skonsamt sätt att börja.']},
  b102030:{t:'Syreupptag, snabbhet och löpekonomi',b:['Växlingen mellan lugnt, högt tempo och spurt tränar både kondition och snabbhet.','Spurten på 10 s tränar de snabba muskelfibrerna.','Löpare fick ca 4 % högre syreupptag och snabbare tider på 1 500 m och 5 km på sju veckor – med ungefär halverad träningsmängd (Gunnarsson & Bangsbo 2012).']}};
-function gainHtml(p){const g=GAIN[p.kind];if(!g)return'';return`<h3>Det här stärks: ${esc(g.t)}</h3><ul>${g.b.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`}
-function renderPass(){const st=buildSteps(cur);try{setTop()}catch(e){}$('#w-head').textContent=head(cur);$('#w-title').textContent=(cur.lvl=='egna'||!cur.lvl?cur.name+' · ':'')+sub(cur);$('#w-kind').textContent=cur.lvl=='egna'||!cur.lvl?'Eget intervallpass':KIND[cur.kind]||'';if(cur.lvl=='egna'||!cur.lvl)cur.kind=kindOf(cur);$('#w-desc').textContent=cur.desc||'';$('#w-desc').hidden=!cur.desc;
+function gainHtml(p){const g=GAIN[p.kind];if(!g)return'';return`<h3>Det här stärks: ${esc(g.t)}</h3><ul>${g.b.map(x=>`<li>${esc(x)}</li>`).join('')}${ageLi()}</ul>`}
+function renderPass(){const st=buildSteps(cur);try{setTop()}catch(e){}$('#w-head').textContent=head(cur);$('#w-title').textContent=(cur.lvl=='egna'||!cur.lvl?cur.name+' · ':'')+sub(cur);$('#w-kind').textContent=cur.walk?'Promenad':cur.lvl=='egna'||!cur.lvl?'Eget intervallpass':KIND[cur.kind]||'';if(!cur.walk&&(cur.lvl=='egna'||!cur.lvl))cur.kind=kindOf(cur);$('#w-desc').textContent=cur.desc||'';$('#w-desc').hidden=!cur.desc;
  $('#w-gain').innerHTML=gainHtml(cur);
  const tot=totT(cur),N=(cur.sets||1)*cur.reps;
  $('#sum').innerHTML=`<div><span class="num">${fmt(tot)}</span><span class="mut">total tid</span></div><div><span class="num">${fmt(N*cur.work)}</span><span class="mut">arbetstid, ${N} intervaller</span></div><div><span class="num">${cur.pace?fmt(cur.pace):'–'}</span><span class="mut">${cur.pace?'måltempo /km':'efter känsla'}</span></div>`;
  $('#del').hidden=!saved.some(s=>s.id==cur.id);LS.set('ic_cur',cur)}
-$('#p-list').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;const p=[...PRESETS,...saved].find(x=>x.id==b.dataset.id);if(p&&p.mode=='dist'){opt.dm={...opt.dm,dist:p.dist,pace:p.pace,warm:p.warm||0,id:p.id,manual:true,lvl:'egna'};dmRender();showView('p-dist',true);return}if(p){cur={...p};fillForm();renderPresets();renderPass();openDetail(true)}});
+$('#p-list').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;const p=[...PRESETS,...saved].find(x=>x.id==b.dataset.id);if(p&&p.mode=='dist'){opt.dm=p.walk?opt.dmWalk:opt.dmRun;Object.assign(opt.dm,{dist:p.dist,pace:p.pace,warm:p.warm||0,id:p.id,manual:true,lvl:p.walk?'walk':'egna'});dmRender();showView('p-dist',true);return}if(p){cur={...p};fillForm();renderPresets();renderPass();openDetail(true)}});
 const LVTOP={nyb:'Nybörjare – lugn start, bygg vana.',mot:'Motionär – bli snabbare och starkare.',lop:'Löpare – jaga nya rekord.'};
-function setTop(){const t=$('#top-t');if(!t)return;$('#top-h').textContent=!$('#v-log').hidden||(!!$('#p-list')&&!$('#p-list').hidden)?'Konditionscoach':!$('#p-dist').hidden?'Distanscoach':'Intervallcoach';if(!$('#v-log').hidden){t.textContent='Logg – dina pass och tider.';return}
- if(!$('#p-dist').hidden)t.textContent='Distans – coachen håller farten.';else if(!$('#p-detail').hidden)t.textContent=`${head(cur)} – tryck start, coachen räknar ner.`;else t.textContent=LVTOP[lvl]||'Välj pass och tryck start.'}
+function setTop(){const t=$('#top-t');if(!t)return;$('#top-h').textContent=!$('#v-log').hidden||(!!$('#p-list')&&!$('#p-list').hidden)?'Konditionscoach':!$('#p-dist').hidden?(opt.dm.walk?'Promenadcoach':'Distanscoach'):cur.walk?'Promenadcoach':'Intervallcoach';if(!$('#v-log').hidden){t.textContent='Logg – dina pass och tider.';return}
+ if(!$('#p-dist').hidden)t.textContent=opt.dm.walk?'Promenad – coachen håller takten.':'Distans – coachen håller farten.';else if(!$('#p-detail').hidden)t.textContent=cur.walk?`${cur.name} – tryck start.`:`${head(cur)} – tryck start, coachen räknar ner.`;else t.textContent=LVTOP[lvl]||'Välj pass och tryck start.'}
 function showView(v,push){['p-list','p-detail','p-dist'].forEach(x=>$('#'+x).hidden=x!=v);setTop();window.scrollTo(0,0);if(push)try{history.pushState({d:1},'','#pass')}catch(e){}}
 function openDetail(push){$('#anp').open=false;showView('p-detail',push)}
 function closeDetail(){showView('p-list');try{renderPresets()}catch(e){}}
 $('#p-back').onclick=()=>{if(history.state&&history.state.d)history.back();else closeDetail()};
 $('#p-list').addEventListener('click',e=>{const b=e.target.closest('[data-new]');if(!b)return;
  if(b.dataset.new=='int'){cur={...PRESETS.find(p=>p.id=='mot-v44'),id:'',name:'Mitt intervallpass',desc:'',lvl:'egna'};fillForm();renderPass();openDetail(true);$('#anp').open=true}
- else{opt.dm={...opt.dm,id:'',manual:true,lvl:'egna'};dmRender();showView('p-dist',true)}});
+ else{opt.dm=opt.dmRun;Object.assign(opt.dm,{id:'',manual:true,lvl:'egna'});dmRender();showView('p-dist',true)}});
 window.addEventListener('popstate',()=>{if(R)return;closeDetail()});
 if(location.hash=='#pass')try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
 $$('[id^=f-]').forEach(i=>i.tagName=='INPUT'&&i.addEventListener('input',()=>{readForm();renderPass()}));
@@ -394,9 +417,10 @@ function start(w0){const W=w0&&w0.mode?w0:(readForm(),{...cur});ensureAudio();ap
 function recordStep(){if(!R||R.i<0||R.i>=R.st.length)return;const k=R.st[R.i].k;if(k!='work')R.ph[k]=(R.ph[k]||0)+repDist()}
 function next(){recordStep();R.i++;if(R.i>=R.st.length)return finish();R.t0=now();R.d0=G.dist;R.tapT=0;R.tapM=0;R.live=0;R.pausedAt=0;R.fired={};announce(R.st[R.i]);render()}
 function once(k){if(R.fired[k])return false;R.fired[k]=1;return true}
-function label(s){const w=R.w,S=w.sets||1;if(s.k=='warm')return'Uppvärmning';if(w.mode=='dist'&&s.k=='work')return`${fmtKm(w.dist)} i ${fmt(w.pace)}/km`;if(s.k=='cool')return'Nedvarvning';if(s.k=='rest')return s.long?'Serievila':'Vila';
+function label(s){const w=R.w,S=w.sets||1;if(s.k=='warm')return'Uppvärmning';if(w.mode=='dist'&&s.k=='work')return w.walk?`Promenad ${fmtKm(w.dist)} · ${kmhS(w.pace)} km/h`:`${fmtKm(w.dist)} i ${fmt(w.pace)}/km`;if(w.walk&&s.k=='work')return w.kind=='wmeal'?'Lugn promenad':`Snabb gång ${s.n} av ${w.reps}`;if(w.walk&&s.k=='rest')return'Lugn gång';if(s.k=='cool')return'Nedvarvning';if(s.k=='rest')return s.long?'Serievila':'Vila';
  return S>1?`Serie ${s.set}/${S} · ${s.r} av ${w.reps}`:`Intervall ${s.n} av ${w.reps}`}
-function workInfo(s,short,nohint){const w=R.w,S=w.sets||1,T=S*w.reps,last=s.n==T&&T>1;if(w.mode=='dist')return short?'Kör! Mål '+fmt(w.pace)+' per km.':`${sayD(w.dist)} i tempo ${sayP(w.pace)}`;
+function workInfo(s,short,nohint){const w=R.w,S=w.sets||1,T=S*w.reps,last=s.n==T&&T>1;if(w.mode=='dist')return w.walk?(short?`Gå! Mål ${kmhS(w.pace)} km/h.`:`${sayD(w.dist)} promenad i ${kmhS(w.pace)} kilometer i timmen`):short?'Kör! Mål '+fmt(w.pace)+' per km.':`${sayD(w.dist)} i tempo ${sayP(w.pace)}`;
+ if(w.walk)return w.kind=='wmeal'?(short?'Gå i bekväm takt.':'lugn promenad'):short?(last?'Sista snabba gången! ':'Snabb gång! ')+'Andfådd, men du ska kunna säga korta meningar.':`snabb gång ${s.n} av ${T}, ${sayT(w.work)}`;
  const hint={v44:'Hårt men jämnt.',l8:'Kontrollerat, så hårt du kan hålla jämnt.',s3015:'Snabbt!',s4515:'Snabbt men jämnt!',s1515:'Snabbt!',b102030:'Börja lugnt.'}[w.kind]||'';
  if(short)return(last?'Sista intervallen! ':'')+'Kör! '+hint;
  if(w.segs)return(last?'sista blocket':(S>1?`block ${s.set} av ${S}`:`block ${s.n} av ${T}`))+', trettio lugnt, tjugo högt, tio spurt';
@@ -407,14 +431,15 @@ function announce(s){const w=R.w,S=w.sets||1,T=S*w.reps,fb=R.fb?R.fb+' ':'';R.fb
  const hint={v44:'Hårt men jämnt.',l8:'Kontrollerat, så hårt du kan hålla jämnt.',s3015:'Snabbt!',s4515:'Snabbt men jämnt!',s1515:'Snabbt!',b102030:'Börja lugnt.'}[w.kind]||'Kör!';
  if(s.k=='warm'){$('#r-msg').textContent=`Uppvärmning ${sayT(s.dur)}. Börja lugnt och öka successivt.`;return}
  else if(s.k=='work'){goSignal();$('#r-msg').textContent=workInfo(s,1);return}
+ else if(s.k=='rest'&&w.walk)t=fb+`Lugn gång, ${sayT(s.dur)}. Andas ut.`+(s.n>=T/2&&s.n<T-1?' Mer än halvvägs!':'');
  else if(s.k=='rest'){if(s.dur<=20&&!s.long)t='Vila.';else t=fb+(s.long?`Serievila ${sayT(s.dur)}. Gå eller jogga lugnt.`:`Vila ${sayT(s.dur)}. Lugn jogg.`)+(s.n>=T/2&&s.n<T-1&&(s.long||S==1)?' Mer än halvvägs!':'')}
  else t=fb+`Alla intervaller klara! Nedvarvning, ${sayT(s.dur)}, lugn jogg.`;
  if(s.k=='rest'&&s.dur<=20&&!s.long&&fb){speak(t);$('#r-msg').textContent=fb}else speak(s.k=='work'&&fb&&w.work>45?fb+t:t)}
 function tick(){if(!R||R.pausedAt){if(DK.on)duckTick();return}duckTick();const s=R.st[R.i],e=el();
  if(s.dur){const left=s.dur-e;
   if(s.k=='work'&&R.w.segs){let acc=0;R.w.segs.forEach((g,j)=>{if(j&&e>=acc&&once('g'+j)){beep(j==2?1200:880,.2);speak(g[1]);$('#r-s').textContent=g[1]}acc+=g[0]})}
-  if(s.k=='work'&&!R.w.segs&&s.dur>=60&&e>=s.dur/2&&once('h'))speak('Halvvägs. '+pep());
-  if(s.k=='work'&&s.dur>=120&&e>=s.dur*.8&&left>12&&once('p'))speak(pep());
+  if(s.k=='work'&&!R.w.segs&&s.dur>=60&&e>=s.dur/2&&once('h'))speak('Halvvägs. '+(R.w.walk?'Fin takt, fortsätt så.':pep()));
+  if(s.k=='work'&&s.dur>=120&&e>=s.dur*.8&&left>12&&once('p'))speak(R.w.walk?(R.w.kind=='wmeal'?'Snart klart, bra jobbat.':'Håll takten uppe!'):pep());
   {const nw=R.st[R.i+1];if(nw&&nw.k=='work'&&s.k!='work'&&s.dur>=20&&left<=14&&e>=5&&once('pre'))speak('Snart '+workInfo(nw,0,1)+'.');
    else if(s.k=='work'&&s.dur>=25&&!R.w.segs&&left<=10&&once('10'))speak('Tio sekunder kvar, håll i!');
    else if(s.k=='cool'&&s.dur>=25&&left<=10&&once('10'))speak('Tio sekunder kvar.')}
@@ -499,11 +524,15 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='
 /* ---------- Fartcoach: en distans i vald fart ---------- */
 /* Skattad 5 km-fart per nivå; andra distanser enligt Riegels formel (tid ∝ distans^1,06) */
 const LV5={nyb:420,mot:345,lop:270},LVN={nyb:'nybörjare',mot:'motionär',lop:'löpare'};
-const estPace=(l,m)=>Math.round(LV5[l]*Math.pow(m/5000,.06)/5)*5;
-function dmItem(){const D=opt.dm;if(D.id){D.id='';D.manual=false}if(LV5[lvl]&&!(D.manual&&D.lvl==lvl)){D.lvl=lvl;D.pace=estPace(lvl,D.dist);D.manual=false}const t=Math.round(D.dist/1000*D.pace);
+const estPace=(l,m)=>Math.round(LV5[l]*Math.pow(m/5000,.06)*ageF('run')/5)*5;
+function dmItem(){const D=opt.dmRun;if(D.id){D.id='';D.manual=false}if(LV5[lvl]&&!(D.manual&&D.lvl==lvl)){D.lvl=lvl;D.pace=estPace(lvl,D.dist);D.manual=false}const t=Math.round(D.dist/1000*D.pace);
  return`<button id="d-open" class="dmi"><span class="h">${fmtKm(D.dist)}</span><span class="x">${fmt(t)}<br><span class="mut">${fmt(D.pace)} /km</span></span><span class="s">Fartcoach · välj distans och fart, coachen håller dig i rätt fart</span></button>`}
+const kmhS=p=>kmh(p).toFixed(1).replace('.',',');
+const DQW=[[1000,'1 km'],[2000,'2 km'],[3000,'3 km'],[5000,'5 km'],[8000,'8 km'],[10000,'10 km']];
 const DQ=[[1000,'1 km'],[3000,'3 km'],[5000,'5 km'],[10000,'10 km'],[21097.5,'Halvmara'],[42195,'Maraton']];
-opt.dm={dist:5000,pace:330,warm:10,...(opt.dm||{})};
+opt.dmRun={dist:5000,pace:330,warm:10,...(opt.dmRun||(opt.dm&&!opt.dm.walk?opt.dm:{}))};opt.dmRun.walk=false;
+const WLV0={nyb:720,mot:620,lop:555},WJAP0={nyb:655,mot:580,lop:530};const ageP=o=>new Proxy(o,{get:(t,k)=>t[k]?r5(t[k]*ageF('walk')):undefined});const WLV=ageP(WLV0),WJAP=WJAP0;/* Promenadtakt per nivå: 5,0 / 5,8 / 6,5 km/h; snabb gång i japansk intervallgång 5,5 / 6,2 / 6,8 km/h */
+opt.dmWalk={dist:3000,pace:620,warm:0,lvl:'mot',manual:false,...(opt.dmWalk||{}),walk:true};opt.dm=opt.dmRun;
 const DGAIN=[
  [1500,'Fart och syreupptag',['Kort och snabbt – nära din maxfart, så hjärta och lungor jobbar för fullt.','Höjer syreupptaget och vänjer kroppen vid mjölksyra.','Bra test av formen och lätt att upprepa varje vecka.']],
  [4000,'Syreupptag och fartuthållighet',['Farten ligger nära det du klarar i 10–15 minuter, så syreupptaget får mycket jobb.','Tränar kroppen att hålla hög fart trots trötthet.','Ger snabb utveckling på 3–5 km.']],
@@ -511,33 +540,52 @@ const DGAIN=[
  [15000,'Tröskel och uthållighet',['Tränar farten du kan hålla i en timme – den viktigaste för motionslopp.','Bättre löpekonomi: du lär dig springa avslappnat och jämnt i högt tempo.','Muskler och senor vänjer sig vid längre belastning.']],
  [30000,'Uthållighet och fettförbränning',['Långa pass bygger fler blodkärl och mitokondrier i musklerna, så de får och använder syre bättre.','Kroppen blir bättre på att använda fett som bränsle och sparar kolhydraterna.','Tränar även huvudet att hålla ett jämnt tempo länge.']],
  [1e9,'Maximal uthållighet',['Den mest uthållighetsbyggande distansen: hjärta, blodkärl och muskler anpassar sig till många timmars arbete.','Kräver bra fettförbränning och energiplanering – drick och ät under loppet.','Kör sällan hela distansen på träning; använd fartcoachen för att öva på din maratonfart.']]];
-function dGainHtml(m,pace){const g=DGAIN.find(x=>m<=x[0]),L=LV5[opt.dm.lvl]?opt.dm.lvl:lvl,ref=estPace(L,m),r=pace/ref;let t,b,f;
+function wGainHtml(m,pace){const v=kmh(pace),min=Math.round(m/1000*pace/60),km=fmtKm(m),L=WLV[opt.dm.lvl]?opt.dm.lvl:(WLV[lvl]?lvl:'mot'),r=pace/WLV[L];
+ const stepL=.5+.045*v,steps=Math.round(m/stepL/100)*100,spm=Math.round(v*1000/60/stepL/5)*5;
+ const met=v<4?2.8:v<5?3.3:v<5.8?3.8:v<6.5?4.8:v<7.2?6:7,kcal=Math.round(met*75*min/60/10)*10;
+ let t,b;
+ if(v<4){t='Blodsocker och återhämtning';b=['En lugn promenad direkt efter maten jämnar ut blodsockret – även 2–5 minuter gör skillnad.','Avbryter stillasittande och sänker insulintoppen jämfört med att sitta kvar.','Vikt: lugn takt bränner mindre energi per minut – för viktnedgång ger rask takt mer.']}
+ else if(v<5){t='Vardagsmotion';b=['Ger ungefär 15 % lägre risk för typ 2-diabetes jämfört med att gå långsamt.','Vikt: regelbundna promenader gav i studier ungefär 1–1,5 kg lägre vikt och 1,5 cm mindre midja på några månader.','Öka till 5 km/h eller mer för ännu större effekt.']}
+ else if(v<6.5){t='Hjärta, ämnesomsättning och vikt';b=['Måttlig intensitet – rask gång hänger ihop med cirka 20–25 % lägre risk för tidig död än långsam gång.','Omkring 24 % lägre risk för typ 2-diabetes jämfört med att gå långsamt.','Vikt: rask promenad gav vid övervikt i snitt 2 kg lägre vikt, 3 cm mindre midja och 2,6 kg mindre fett – och lite mer muskler.']}
+ else{t='Kondition och vikt';b=['Närmar sig hög intensitet, så pulsen går upp ordentligt och konditionen stärks.','Gång över 6,4 km/h hänger ihop med cirka 39 % lägre risk för typ 2-diabetes.','Vikt: högre takt bränner mer energi per minut – kombinera med kosten för större viktnedgång.']}
+ const tier=v<4?'lugn promenad':v<5?'normal takt':v<6.5?'rask promenad':'mycket rask gång';
+ const band=m<=2000?'kort':m<=5000?'medellång':m<=8000?'lång':'mycket lång';
+ if(m<=2000)b.push(`Kort pass, ${min} min – perfekt efter en måltid eller som paus från stillasittande. Flera korta promenader om dagen räknas ihop.`);
+ else if(m<=5000)b.push(`${min} minuter är ${Math.round(min/150*100)} % av rekommendationen på 150 minuter i veckan.`);
+ else if(m<=8000)b.push(`Långt pass, ${min} min – mycket rörelse och energiförbrukning, bra för vikten.`+(v>=5?' 45–60 minuter rask promenad om dagen kan behövas för att hålla vikten.':''));
+ else b.push(`Mycket lång promenad, ${min} min – bygger uthållighet. Drick och ta paus vid behov.`);
+ if(r<.93)b.push(`Snabbare än föreslaget för ${LVN[L]} – en bra utmaning, men känn efter att du orkar hela vägen.`);
+ else if(r>1.12)b.push(`Lugnare än föreslaget för ${LVN[L]} – bra för återhämtning eller längre sträckor.`);
+ const f=`${kmhS(pace)} km/h, ${tier} · ca ${steps.toLocaleString('sv-SE')} steg (${spm} steg/min) · ca ${kcal} kcal vid 75 kg`;
+ return`<h3>Det här stärks: ${esc(t)} – ${band} ${esc(tier)}</h3><p class="mut" style="margin:0 0 6px">${esc(f)}</p><ul>${b.map(x=>`<li>${esc(x)}</li>`).join('')}${ageLi()}</ul>`}
+function dGainHtml(m,pace){if(opt.dm.walk)return wGainHtml(m,pace);const g=DGAIN.find(x=>m<=x[0]),L=LV5[opt.dm.lvl]?opt.dm.lvl:lvl,ref=estPace(L,m),r=pace/ref;let t,b,f;
  if(r<.95){t='Fart och syreupptag – hårdare än tävlingsfart';f=`Snabbare än en typisk ${LVN[L]} klarar på ${fmtKm(m)}.`;b=['Mycket hög belastning på hjärta och lungor – stärker syreupptag och fart.','Mjölksyran kommer tidigt, så det tränar även förmågan att stå emot.','Troligen svårt att hålla hela vägen – kortare distans eller lite lugnare fart ger bättre kvalitet.']}
  else if(r<=1.04){t=g[1]+' – tävlingsfart';f=`Ungefär tävlingsfart på ${fmtKm(m)} för en ${LVN[L]}.`;b=g[2]}
  else if(r<=1.15){t='Tröskel och löpekonomi – tempofart';f=`Kontrollerat jobbigt för en ${LVN[L]} – du kan säga korta meningar.`;b=['Lyfter farten du kan hålla innan mjölksyran tar över (tröskeln).','Du lär dig springa jämnt och avslappnat i högt tempo – bättre löpekonomi.',m>=15000?'På den här distansen blir det också ett stort uthållighetspass.':'Lagom ansträngning för att köra ofta utan att bli sliten.']}
  else if(r<=1.35){t='Grundkondition och uthållighet – lugn distans';f=`Lugn fart för en ${LVN[L]} – du ska kunna prata hela vägen.`;b=['Bygger fler blodkärl och mitokondrier i musklerna, grunden för all löpning.','Kroppen blir bättre på att använda fett som bränsle.',m>=15000?'Långpass i lugn fart är det bästa sättet att förbereda halvmara och maraton.':'Låg skaderisk – passar som merparten av veckans löpning.']}
  else{t='Återhämtning';f=`Mycket lugn fart för en ${LVN[L]}.`;b=['Ökar blodcirkulationen och hjälper kroppen att återhämta sig efter hårda pass.','Bra för att vänja leder och senor vid löpning med låg belastning.','Vill du utvecklas mer: öka farten lite så blir det ett lugnt distanspass.']}
- return`<h3>Det här stärks: ${esc(t)}</h3><p class="mut" style="margin:0 0 6px">${esc(f)}</p><ul>${b.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`}
+ return`<h3>Det här stärks: ${esc(t)}</h3><p class="mut" style="margin:0 0 6px">${esc(f)}</p><ul>${b.map(x=>`<li>${esc(x)}</li>`).join('')}${ageLi()}</ul>`}
 const sayD=m=>m%1000==0?`${m/1000} kilometer`:m>=1000?`${(m/1000).toFixed(1).replace('.',',')} kilometer`:`${Math.round(m)} meter`;
-const dmW=()=>{const D=opt.dm,t=Math.round(D.dist/1000*D.pace);return{mode:'dist',kind:'dist',id:'dist',name:`${fmtKm(D.dist)} i ${fmt(D.pace)}/km`,type:'time',sets:1,reps:1,work:t,rest:0,setRest:0,pace:D.pace,warm:D.warm,cool:0,dist:D.dist,desc:''}};
-function dmRender(src){const D=opt.dm,t=Math.round(D.dist/1000*D.pace);
+const dmW=()=>{const D=opt.dm,t=Math.round(D.dist/1000*D.pace);return{mode:'dist',walk:!!D.walk,kind:'dist',id:'dist',name:D.walk?`Promenad ${fmtKm(D.dist)} i ${kmhS(D.pace)} km/h`:`${fmtKm(D.dist)} i ${fmt(D.pace)}/km`,type:'time',sets:1,reps:1,work:t,rest:0,setRest:0,pace:D.pace,warm:D.warm,cool:0,dist:D.dist,desc:''}};
+function dmRender(src){const D=opt.dm,t=Math.round(D.dist/1000*D.pace);const Q=D.walk?DQW:DQ;if($('#d-q').dataset.w!=String(!!D.walk)){$('#d-q').dataset.w=String(!!D.walk);$('#d-q').innerHTML=Q.map(([m,l])=>`<button data-m="${m}">${l}</button>`).join('')}$('#d-kick').textContent=D.walk?'Promenad':'Fartcoach';
  $('#d-head').textContent=fmtKm(D.dist);$('#d-gain').innerHTML=dGainHtml(D.dist,D.pace);
- $('#d-sub').textContent=`i ${fmt(D.pace)}/km (${kmh(D.pace).toFixed(1).replace('.',',')} km/h) · måltid ${fmt(t)}`;$('#d-lvl').textContent=LV5[D.lvl]&&!D.manual?`Föreslagen fart för ${LVN[D.lvl]} – ändra fritt.`:'';
+ $('#d-sub').textContent=D.walk?`i ${kmhS(D.pace)} km/h (${fmt(D.pace)}/km) · totaltid ${fmt(t)}`:`i ${fmt(D.pace)}/km (${kmh(D.pace).toFixed(1).replace('.',',')} km/h) · totaltid ${fmt(t)}`;$('#d-lvl').textContent=LV5[D.lvl]&&!D.manual?(D.walk?`Föreslagen takt för ${LVN[D.lvl]}, ${ageL()} – ändra fritt.`:`Föreslagen fart för ${LVN[D.lvl]}, ${ageL()} – ändra fritt.`):'';
  $$('#d-q button').forEach(b=>b.classList.toggle('on',+b.dataset.m==D.dist));$$('#d-w button').forEach(b=>b.classList.toggle('on',+b.dataset.v==D.warm));
  $('#d-val').textContent=fmtKm(D.dist);if(src!='r')$('#d-r').value=D.dist;if(src!='p'){$('#d-p').value=fmt(D.pace);$('#d-p')._show&&$('#d-p')._show()}if(src!='t'){$('#d-t').value=fmt(t);$('#d-t')._show&&$('#d-t')._show()}
  $('#d-del').hidden=!(D.id&&saved.some(x=>x.id==D.id));LS.set('ic_opt',opt)}
-$('#d-q').innerHTML=DQ.map(([m,l])=>`<button data-m="${m}">${l}</button>`).join('');
-const dmAuto=()=>{const D=opt.dm;if(LV5[D.lvl]&&!D.manual)D.pace=estPace(D.lvl,D.dist)};
+
+const dmAuto=()=>{const D=opt.dm;if(D.walk){if(WLV[D.lvl]&&!D.manual)D.pace=WLV[D.lvl];return}if(LV5[D.lvl]&&!D.manual)D.pace=estPace(D.lvl,D.dist)};
+$('#age').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;opt.age=b.dataset.a;LS.set('ic_opt',opt);renderPresets()});
 $('#d-q').onclick=e=>{const b=e.target.closest('button');if(b){opt.dm.dist=+b.dataset.m;dmAuto();dmRender()}};
 const dSet=(m,src)=>{opt.dm.dist=Math.max(500,Math.min(42195,m));dmAuto();dmRender(src)};
 const dStep=d=>d<10000?500:1000;
 $('#d-plus').onclick=()=>{const d=opt.dm.dist,st=dStep(d);dSet(d>=42000?42195:Math.floor(d/st)*st+st)};
 $('#d-minus').onclick=()=>{const d=opt.dm.dist,st=dStep(d-1);dSet(Math.ceil(d/st)*st-st)};
 $('#d-r').addEventListener('input',e=>{let v=+e.target.value;if(v>=42000)v=42195;dSet(v,'r')});
-$('#d-p').addEventListener('input',()=>{const p=parseT($('#d-p').value,60);if(p>=120&&p<=1200){opt.dm.pace=Math.round(p);opt.dm.manual=true;dmRender('p')}});
-$('#d-t').addEventListener('input',()=>{const t=parseT($('#d-t').value,60);if(t>0){const p=Math.round(t/(opt.dm.dist/1000));if(p>=120&&p<=1200){opt.dm.pace=p;opt.dm.manual=true;dmRender('t')}}});
+$('#d-p').addEventListener('input',()=>{const p=parseT($('#d-p').value,60);if(p>=120&&p<=1500){opt.dm.pace=Math.round(p);opt.dm.manual=true;dmRender('p')}});
+$('#d-t').addEventListener('input',()=>{const t=parseT($('#d-t').value,60);if(t>0){const p=Math.round(t/(opt.dm.dist/1000));if(p>=120&&p<=1500){opt.dm.pace=p;opt.dm.manual=true;dmRender('t')}}});
 $('#d-w').addEventListener('click',e=>{const b=e.target.closest('button');if(b){opt.dm.warm=+b.dataset.v;dmRender()}});
-$('#p-list').addEventListener('click',e=>{if(!e.target.closest('#d-open'))return;dmRender();showView('p-dist',true)});
+$('#p-list').addEventListener('click',e=>{const o=e.target.closest('#d-open,#w-open');if(!o)return;opt.dm=o.id=='w-open'?opt.dmWalk:opt.dmRun;if(o.id=='w-open')opt.dm.id='';dmRender();showView('p-dist',true)});
 const dmBack=()=>{renderPresets()};
 $('#d-back').onclick=()=>{renderPresets();$('#p-back').onclick()};
 $('#d-start').onclick=()=>start(dmW());
@@ -553,15 +601,16 @@ function dmCoach(s,e){const w=R.w,d=repDist(),P=w.pace,T=performance.now();
  const busy=DK.sp||(T-(R.lastSay||0)<9000);const say=t=>{R.lastSay=T;speak(t)};
  const km=Math.floor(d/1000);if(km>(R.km||0)&&d<s.dist-150){const kt=e-(R.kmE||0);R.km=km;R.kmE=e;say(`${km} kilometer. ${sayT(kt)}. `+(Math.abs(ahead)<3?'Precis enligt plan.':ahead>0?`${ahead} sekunder före plan.`:`${-ahead} sekunder efter plan.`));R.lastC=T;return}
  const left=s.dist-d;
- if(s.dist>=1500&&left<=500&&left>150&&once('500')){say('500 meter kvar. '+(ahead<-3?'Öka nu, du kan ta igen det!':'Håll farten, starkt!'));return}
- if(left<=100&&once('100')){say('Hundra meter kvar, spurta!');return}
+ if(s.dist>=1500&&left<=500&&left>150&&once('500')){say('500 meter kvar. '+(w.walk?'Håll takten!':ahead<-3?'Öka nu, du kan ta igen det!':'Håll farten, starkt!'));return}
+ if(left<=100&&once('100')){say(w.walk?'Hundra meter kvar, snart i mål!':'Hundra meter kvar, spurta!');return}
  if(d>=s.dist/2&&s.dist>=2000&&once('half')&&!busy){say('Halvvägs! '+(Math.abs(ahead)<3?'Precis enligt plan.':ahead>0?`${ahead} sekunder före.`:`${-ahead} sekunder efter.`));return}
  if(busy||e<30||!cp||left<=150)return;
  /* Styrfart: målfarten, justerad så att ett underskott/överskott jämnas ut över resten av loppet (högst ±10 s/km) */
  const remKm=Math.max(left/1000,.3),adj=Math.max(-10,Math.min(10,ahead/Math.max(remKm,2))),steer=P+adj,dev=cp-steer,tol=Math.max(5,P*.02);
  const typ=dev>tol?'up':dev<-tol?'down':'ok',same=typ==R.lastTyp,gap=T-(R.lastC||0);
- if(typ!='ok'&&gap<(same?45000:20000))return;if(typ=='ok'&&gap<(R.lastTyp=='ok'?120000:30000))return;
+ if(typ!='ok'&&gap<(same?(w.walk?90000:45000):20000))return;if(typ=='ok'&&gap<(R.lastTyp=='ok'?120000:30000))return;
  R.lastC=T;R.lastTyp=typ;
+ if(w.walk){say(typ=='up'?`Öka takten lite. Du går i ${kmhS(cp)} kilometer i timmen, målet är ${kmhS(P)}.`:typ=='down'?`Lite lugnare. Du går i ${kmhS(cp)} kilometer i timmen.`:ahead<-5?'Bra takt, nu tar du in tid.':'Perfekt takt, fortsätt så!');return}
  if(typ=='up')say(`Öka lite. Du springer i ${fmt(cp)}`+(ahead<-5?`, sikta på ${fmt(steer)} så tar du igen tiden.`:`, målet är ${fmt(P)}.`));
  else if(typ=='down')say(ahead<-5?`Lite för snabbt. Du tar in tid, men sikta på ${fmt(steer)} så orkar du hela vägen.`:`Sakta ner lite, du springer i ${fmt(cp)}.`+(ahead>5?` Du ligger ${ahead} sekunder före – spara krafterna.`:` Målet är ${fmt(P)}.`));
  else say(ahead<-5?`Bra, nu tar du in tid. ${-ahead} sekunder kvar att hämta.`:ahead>5?`Bra fart. Du ligger ${ahead} sekunder före planen.`:'Perfekt fart, håll den här!')}

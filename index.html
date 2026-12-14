@@ -66,6 +66,8 @@ label{display:block;font-size:13px;color:var(--mut);font-weight:600}
 .plist .k{font-size:13px;color:var(--red);font-weight:700}.plist .n{font-family:"Barlow Condensed",sans-serif;font-size:24px;font-weight:800;line-height:1.1}
 .plist .d{grid-column:1/-1;font-size:14px;color:var(--mut);font-weight:400;line-height:1.4}.plist .x{grid-row:1/3;grid-column:2;align-self:center;font-size:14px;text-align:right;white-space:nowrap}
 .agerow{margin:2px 0 10px}.agerow>span{display:block;font-weight:700;font-size:14px;margin-bottom:6px}.agerow .chips#age{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:0}.agerow .chips#age button{min-height:40px;padding:4px 2px;font-size:14px;white-space:nowrap;justify-content:center}
+.rtop{flex-wrap:nowrap!important}.rtop .rbtn{display:flex;gap:4px}.rtop .rbtn button,#r-stop{padding:6px 8px!important;font-size:13px!important;min-height:36px;white-space:nowrap}
+#blk{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:manipulation;user-select:none}#blk[hidden]{display:none}#blk-t{color:#262626;font-size:22px;font-weight:700;margin:0}.blk-h{color:#1a1a1a;font-size:13px;margin:10px 0 0}
 .lvlbar{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-radius:14px;overflow:hidden;background:linear-gradient(90deg,#24a865 0%,#7fb43a 22%,#f39a2b 50%,#ef6a33 75%,#dc3f36 100%);margin-top:4px}
 .lvlbar button{white-space:nowrap;padding:8px 4px;border:0;border-radius:0;background:transparent;color:#fff;font-weight:700;font-size:15px;min-height:52px;text-shadow:0 1px 2px rgba(0,0,0,.3);transition:background .2s,box-shadow .2s}
 .lvlbar button+button{border-left:1px solid rgba(255,255,255,.35)}
@@ -119,8 +121,10 @@ details summary{cursor:pointer;list-style-position:outside}.res-card li{margin:8
     <label style="margin-top:14px">Uppvärmning</label><div class="seg" id="d-w"><button data-v="0">Ingen</button><button data-v="5">5 min</button><button data-v="10">10 min</button></div>
     <div class="gain" id="d-gain" style="margin-top:14px"></div>
     <div class="gain" style="margin-top:10px"><h3>Så coachar coachen</h3><ul>
-     <li>Jämför din fart de senaste 20 sekunderna med målet och säger till om du ska öka eller sakta ner.</li>
+     <li>Jämför din fart den senaste halvminuten med målet och säger till om du ska öka eller sakta ner.</li>
      <li>Säger tiden för varje kilometer och hur många sekunder du ligger före eller efter planen.</li>
+     <li>Tar hänsyn till backar: farten bedöms efter lutningen (från GPS-höjden), så du ska hålla ansträngningen, inte farten, i uppförsbackar.</li>
+     <li>Säger bara till när farten ligger tydligt fel under en längre stund – inte vid varje liten svängning.</li>
      <li>Säger till när det är 500 och 100 meter kvar, och klockan slår när du är i mål.</li>
      <li>GPS slås på automatiskt. Utan GPS: tryck +100 m vid varje markering så räknar coachen på det.</li></ul></div>
     <button class="go" id="d-start" style="margin-top:16px">Starta</button>
@@ -205,7 +209,8 @@ th{font-size:13px;color:var(--mut);font-weight:600}
 .fin table td,.fin table th{border-color:rgba(255,255,255,.2);color:#fff}
 </style>
 <div id="run" hidden role="dialog" aria-label="Pågående pass">
-  <div class="rtop"><span class="rbtn"><button id="r-voice">Röst: på</button><button id="r-gps">GPS: av</button></span><span id="r-tot" class="num" style="font-size:22px">0:00</span><button id="r-stop">Avsluta</button></div>
+ <div id="blk" hidden aria-label="Svart skärm – tryck två gånger för att visa"><p id="blk-t"></p><p class="blk-h">Tryck två gånger för att visa</p></div>
+  <div class="rtop"><span class="rbtn"><button id="r-voice">Röst: på</button><button id="r-gps">GPS: av</button><button id="r-wake">Skärm: av</button></span><span id="r-tot" class="num" style="font-size:22px">0:00</span><button id="r-stop">Avsluta</button></div>
   <div id="r-live">
     <p class="phase" id="r-ph">Uppvärmning</p>
     <div class="ring"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="90" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="10"/><circle id="r-arc" cx="100" cy="100" r="90" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-dasharray="565.5" stroke-dashoffset="565.5"/></svg>
@@ -361,7 +366,14 @@ function beep(f,d){f=f||660;d=d||.15;if(apOK())apPlay(toneUrl(f,d),1);else if(AC
 function speak(t){$('#r-msg').textContent=t;if(!opt.voice)return;if(R&&R.hold){R.hold=0;setTimeout(()=>{if(R&&!R.pausedAt)speak(t)},1400);return}
  try{SIL=null;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='sv-SE';u.rate=1.05;const v=speechSynthesis.getVoices().find(v=>/^sv/i.test(v.lang));if(v)u.voice=v;
   u.onstart=()=>{DK.sp=1;duckTick()};u.onend=u.onerror=()=>{DK.sp=0;duckTick()};DK.spT=performance.now();duckTick();speechSynthesis.speak(u)}catch(e){}}
-async function lockWake(){try{wake=await navigator.wakeLock.request('screen')}catch(e){}}
+if(!['on','black','off'].includes(opt.scr))opt.scr=opt.wake?'on':(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1)?'black':'off');
+async function lockWake(){if(opt.scr=='off'){try{wake&&wake.release()}catch(e){}wake=null;return}try{wake=await navigator.wakeLock.request('screen')}catch(e){}}
+/* När skärmen släcks: ett ohörbart ljud håller sidan igång i bakgrunden (Android/Chrome) utan att störa Spotify */
+let KA=null;function keepAlive(on){try{if(on&&AC&&!KA){const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=40;g.gain.value=.0006;o.connect(g);g.connect(AC.destination);o.start();KA=[o,g]}else if(!on&&KA){KA[0].stop();KA=null}}catch(e){}}
+function updWake(){$('#r-wake').textContent='Skärm: '+({on:'på',black:'svart',off:'av'})[opt.scr];if(opt.scr!='black')blk(false)}
+/* Svart skärm: skärmen hålls vaken (så att coachen fortsätter även i Safari) men visar helsvart – på OLED-skärmar är svarta pixlar avstängda och drar nästan ingen ström */
+let blkOn=false,blkTap=0;function blk(on){blkOn=on;$('#blk').hidden=!on;if(R)R.touch=performance.now()}
+function blkTick(){if(!R||opt.scr!='black')return;if(!blkOn&&performance.now()-(R.touch||0)>8000)blk(true);if(blkOn){const s=R.st[R.i];$('#blk-t').textContent=s?(label(s)+'  '+$('#r-t').textContent):''}}
 const PEP=['Bra steg, håll formen!','Avslappnade axlar, aktiva armar.','Du äger det här!','Andas, håll rytmen.','Stark nu, hela vägen in!','Snyggt jobbat, fortsätt så.'];
 const pep=()=>PEP[Math.floor(Math.random()*PEP.length)];
 
@@ -412,10 +424,10 @@ const now=()=>performance.now();
 const el=()=>((R.pausedAt||now())-R.t0)/1000;
 function start(w0){const W=w0&&w0.mode?w0:(readForm(),{...cur});ensureAudio();apInit();loadBells();audioSession('ambient');const st=buildSteps(W);if(!st.length)return;
  R={ph:{},w:W,st,i:-1,t0:0,pausedAt:0,fired:{},res:[],fb:'',begin:now(),pauseTot:0,date:new Date()};
- lockWake();if((opt.gps||W.mode=='dist')&&!G.on)gpsOn();$('#run').hidden=false;$('#r-live').hidden=false;$('#r-fin').hidden=true;document.body.style.overflow='hidden';$('#r-reps').innerHTML='';
+ G.up=0;G.aRef=null;lockWake();keepAlive(opt.scr=='off');updWake();if((opt.gps||W.mode=='dist')&&!G.on)gpsOn();$('#run').hidden=false;$('#r-live').hidden=false;$('#r-fin').hidden=true;document.body.style.overflow='hidden';$('#r-reps').innerHTML='';
  beep(880,.3);next();R.tm=setInterval(tick,100)}
 function recordStep(){if(!R||R.i<0||R.i>=R.st.length)return;const k=R.st[R.i].k;if(k!='work')R.ph[k]=(R.ph[k]||0)+repDist()}
-function next(){recordStep();R.i++;if(R.i>=R.st.length)return finish();R.t0=now();R.d0=G.dist;R.tapT=0;R.tapM=0;R.live=0;R.pausedAt=0;R.fired={};announce(R.st[R.i]);render()}
+function next(){recordStep();R.i++;if(R.i>=R.st.length)return finish();R.t0=now();R.d0=G.dist;R.g0=G.gad;R.tapT=0;R.tapM=0;R.live=0;R.pausedAt=0;R.fired={};announce(R.st[R.i]);render()}
 function once(k){if(R.fired[k])return false;R.fired[k]=1;return true}
 function label(s){const w=R.w,S=w.sets||1;if(s.k=='warm')return'Uppvärmning';if(w.mode=='dist'&&s.k=='work')return w.walk?`Promenad ${fmtKm(w.dist)} · ${kmhS(w.pace)} km/h`:`${fmtKm(w.dist)} i ${fmt(w.pace)}/km`;if(w.walk&&s.k=='work')return w.kind=='wmeal'?'Lugn promenad':`Snabb gång ${s.n} av ${w.reps}`;if(w.walk&&s.k=='rest')return'Lugn gång';if(s.k=='cool')return'Nedvarvning';if(s.k=='rest')return s.long?'Serievila':'Vila';
  return S>1?`Serie ${s.set}/${S} · ${s.r} av ${w.reps}`:`Intervall ${s.n} av ${w.reps}`}
@@ -435,7 +447,7 @@ function announce(s){const w=R.w,S=w.sets||1,T=S*w.reps,fb=R.fb?R.fb+' ':'';R.fb
  else if(s.k=='rest'){if(s.dur<=20&&!s.long)t='Vila.';else t=fb+(s.long?`Serievila ${sayT(s.dur)}. Gå eller jogga lugnt.`:`Vila ${sayT(s.dur)}. Lugn jogg.`)+(s.n>=T/2&&s.n<T-1&&(s.long||S==1)?' Mer än halvvägs!':'')}
  else t=fb+`Alla intervaller klara! Nedvarvning, ${sayT(s.dur)}, lugn jogg.`;
  if(s.k=='rest'&&s.dur<=20&&!s.long&&fb){speak(t);$('#r-msg').textContent=fb}else speak(s.k=='work'&&fb&&w.work>45?fb+t:t)}
-function tick(){if(!R||R.pausedAt){if(DK.on)duckTick();return}duckTick();const s=R.st[R.i],e=el();
+function tick(){blkTick();if(!R||R.pausedAt){if(DK.on)duckTick();return}duckTick();const s=R.st[R.i],e=el();
  if(s.dur){const left=s.dur-e;
   if(s.k=='work'&&R.w.segs){let acc=0;R.w.segs.forEach((g,j)=>{if(j&&e>=acc&&once('g'+j)){beep(j==2?1200:880,.2);speak(g[1]);$('#r-s').textContent=g[1]}acc+=g[0]})}
   if(s.k=='work'&&!R.w.segs&&s.dur>=60&&e>=s.dur/2&&once('h'))speak('Halvvägs. '+(R.w.walk?'Fin takt, fortsätt så.':pep()));
@@ -446,7 +458,7 @@ function tick(){if(!R||R.pausedAt){if(DK.on)duckTick();return}duckTick();const s
   const nx=R.st[R.i+1],eb=s.k=='work'&&(!nx||nx.k!='work');
   if(eb){if(left<=5&&once('fd')){try{speechSynthesis.cancel()}catch(e){}}[5,4,3,2,1].forEach(n=>{if(left<=n&&once('c'+n))bell(AC.currentTime,false)})}
   else [3,2,1].forEach(n=>{if(left<=n&&once('b'+n))beep(660,.12)});
-  if(left<=0){if(eb){bell(AC.currentTime,true);R.hold=1}if(s.k=='work'){const r={n:s.n,sec:s.dur,m:repDist()};addRes(r);if(r.m)R.fb=feedback(r)}next();return}}
+  if(left<=0){if(eb){bell(AC.currentTime,true);R.hold=1}if(s.k=='work'){const r={n:s.n,sec:s.dur,m:repDist(),gm:G.on?Math.round(G.gad-R.g0):0};addRes(r);if(r.m)R.fb=feedback(r)}next();return}}
  else if(G.on&&s.k=='work'&&G.dist-R.d0>=s.dist){finishRep(el());return}
  if(!s.dur&&s.k=='work'&&R.w.mode=='dist')dmCoach(s,e);
  else if(!s.dur&&s.k=='work'){
@@ -472,25 +484,32 @@ function repDist(){return G.on?Math.round(G.dist-R.d0):R.tapM}
 function liveV(){if(G.on&&Date.now()-(G.t||0)<6000&&G.sp>.3)return[G.sp,'GPS'];if(R.live)return[R.live,'varvknapp'];return[0,'']}
 function renderLive(s,e){let v=0,x='';
  if(s.k=='work'&&R.w.mode=='dist'){const[lv,src]=liveV();v=R.cp?1000/R.cp:lv;const d=repDist(),a=R.ahead||0;
-  x=d||v?`${fmtKm(d)} av ${fmtKm(s.dist)} · `+(e<20?'mål '+fmt(R.w.pace)+'/km':Math.abs(a)<3?'enligt plan':a>0?a+' s före plan':(-a)+' s efter plan'):(G.err||`Mål ${fmt(R.w.pace)}/km. Tryck +${opt.mark} m vid varje markering om GPS saknas.`)}
+  x=d||v?`${fmtKm(d)} av ${fmtKm(s.dist)} · `+(e<20?'mål '+fmt(R.w.pace)+'/km':Math.abs(a)<3?'enligt plan':a>0?a+' s före plan':(-a)+' s efter plan')+(G.on&&Math.abs(G.grade)>=2?` · ${G.grade>0?'↗':'↘'} ${Math.abs(Math.round(G.grade))} %`:''):(G.err||`Mål ${fmt(R.w.pace)}/km. Tryck +${opt.mark} m vid varje markering om GPS saknas.`)}
  else if(s.k=='work'){const[lv,src]=liveV();v=lv;const d=repDist();
   x=v?`Fart nu (${src})`+(d?` · ${fmtKm(d)} avklarat`:''):(G.err||(R.w.pace?`Mål ${kmh(R.w.pace).toFixed(1).replace('.',',')} km/h · ${fmt(R.w.pace)}/km. `:'')+`Tryck +${opt.mark} m vid varje markering så mäts farten.`)}
  else{const l=[...R.res].reverse().find(r=>r.m),d=repDist();if(l){v=l.m/l.sec;x=`Snitt intervall ${l.n}`}else x=G.err||'';if(d)x+=(x?' · ':'')+`${fmtKm(d)} under ${label(s).toLowerCase()} (räknas inte in i farten)`}
  $('#lv-k').textContent=v?(v*3.6).toFixed(1).replace('.',','):'–';$('#lv-p').textContent=v?fmt(1000/v):'–';$('#lv-x').textContent=x}
-function finishRep(sec){const s=R.st[R.i];const r={n:s.n,sec,m:s.dist,dist:1};addRes(r);R.fb=feedback(r);if(R.w.mode=='dist'){bell(AC.currentTime,true);R.hold=1}else beep(880,.25);next()}
+function finishRep(sec){const s=R.st[R.i];const r={n:s.n,sec,m:s.dist,dist:1,gm:G.on?Math.round(G.gad-R.g0):0};addRes(r);R.fb=feedback(r);if(R.w.mode=='dist'){bell(AC.currentTime,true);R.hold=1}else beep(880,.25);next()}
 $('#r-tap').onclick=()=>{if(!R||R.pausedAt)return;const s=R.st[R.i];const e=el(),dt=e-R.tapT;if(dt<2)return;R.live=opt.mark/dt;R.tapT=e;R.tapM+=opt.mark;beep(1200,.06);if(s.k=='work'&&!s.dur&&R.tapM>=s.dist)finishRep(e);else renderTime()};
 $('#r-mk').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;opt.mark=+b.dataset.m;LS.set('ic_opt',opt);if(R)render()});
-const G={on:false,id:null,last:null,sp:0,dist:0,t:0,err:''};
+const G={on:false,id:null,last:null,sp:0,dist:0,t:0,err:'',alt:null,trk:[],grade:0,gad:0,up:0,aRef:null};
+/* Lutningsjusterad ansträngning (ungefär som "grade adjusted pace"): uppför kostar ca 3,3 % mer per procent lutning, svagt utför sparar ca 1,8 % per procent, brant utför blir tyngre igen */
+function gapF(g){if(Math.abs(g)<2)return 1;g=Math.max(-15,Math.min(15,g));if(g>0)return 1+.033*g;if(g>=-9)return 1+.018*g;return .838+.02*(-g-9)}
 function hav(a,b){const r=Math.PI/180,dLa=(b.la-a.la)*r,dLo=(b.lo-a.lo)*r,q=Math.sin(dLa/2)**2+Math.cos(a.la*r)*Math.cos(b.la*r)*Math.sin(dLo/2)**2;return 12742000*Math.asin(Math.sqrt(q))}
 function onPos(p){const c=p.coords;G.err='';if(c.accuracy>35)return;const pt={t:p.timestamp,la:c.latitude,lo:c.longitude};
- if(G.last){const d=hav(G.last,pt),dt=(pt.t-G.last.t)/1000;if(dt>0){G.dist+=d;const v=c.speed!=null&&c.speed>=0?c.speed:d/dt;G.sp=G.sp?G.sp*.6+v*.4:v}}G.last=pt;G.t=Date.now()}
-function gpsOn(){G.err='Söker GPS-signal…';G.sp=0;G.last=null;try{if(!navigator.geolocation)throw 0;G.on=true;G.id=navigator.geolocation.watchPosition(onPos,e=>{if(e.code==1){G.err='GPS är blockerad här – använd varvknappen.';gpsOff()}else G.err='Söker GPS-signal…'},{enableHighAccuracy:true,maximumAge:0,timeout:20000})}catch(e){G.on=false;G.err='GPS stöds inte här – använd varvknappen.'}updGps()}
+ if(c.altitude!=null&&(c.altitudeAccuracy==null||c.altitudeAccuracy<=25)){G.alt=G.alt==null?c.altitude:G.alt*.8+c.altitude*.2;if(G.aRef==null)G.aRef=G.alt;if(G.alt-G.aRef>2){G.up+=G.alt-G.aRef;G.aRef=G.alt}else if(G.aRef-G.alt>2)G.aRef=G.alt}
+ if(G.last){const d=hav(G.last,pt),dt=(pt.t-G.last.t)/1000;if(dt>0){G.dist+=d;G.gad+=d*gapF(G.grade);
+  if(G.alt!=null){G.trk.push([G.dist,G.alt]);while(G.trk.length&&G.dist-G.trk[0][0]>200)G.trk.shift();const o=G.trk.find(x=>G.dist-x[0]<=120);if(o&&G.dist-o[0]>=50){const gr=Math.max(-15,Math.min(15,(G.alt-o[1])/(G.dist-o[0])*100));G.grade=G.grade*.5+gr*.5}}const v=c.speed!=null&&c.speed>=0?c.speed:d/dt;G.sp=G.sp?G.sp*.6+v*.4:v}}G.last=pt;G.t=Date.now()}
+function gpsOn(){G.err='Söker GPS-signal…';G.sp=0;G.last=null;G.alt=null;G.trk=[];G.grade=0;G.aRef=null;try{if(!navigator.geolocation)throw 0;G.on=true;G.id=navigator.geolocation.watchPosition(onPos,e=>{if(e.code==1){G.err='GPS är blockerad här – använd varvknappen.';gpsOff()}else G.err='Söker GPS-signal…'},{enableHighAccuracy:true,maximumAge:0,timeout:20000})}catch(e){G.on=false;G.err='GPS stöds inte här – använd varvknappen.'}updGps()}
 function gpsOff(){try{if(G.id!=null)navigator.geolocation.clearWatch(G.id)}catch(e){}G.id=null;G.on=false;updGps()}
 function updGps(){$('#r-gps').textContent='GPS: '+(G.on?'på':'av');opt.gps=G.on;LS.set('ic_opt',opt)}
+$('#r-wake').onclick=()=>{opt.scr=({on:'black',black:'off',off:'on'})[opt.scr];LS.set('ic_opt',opt);updWake();lockWake();keepAlive(opt.scr=='off')};
+$('#run').addEventListener('pointerdown',()=>{if(R)R.touch=performance.now()});
+$('#blk').addEventListener('click',()=>{const T=performance.now();if(T-blkTap<450){blk(false);blkTap=0}else blkTap=T});
 $('#r-gps').onclick=()=>{G.on?(gpsOff(),G.err=''):gpsOn();if(R)renderTime()};
 function addRes(r){R.res.push(r);renderReps()}
 function renderReps(){const N=(R.w.sets||1)*R.w.reps;$('#r-reps').innerHTML=`<span>${R.res.length} av ${N} klara</span>`+R.res.filter(r=>r.m).map(r=>`<span>${r.n}: ${fmt(r.sec)}${r.m?' · '+fmt(r.sec/(r.m/1000))+'/km · '+(r.m/r.sec*3.6).toFixed(1).replace('.',',')+' km/h':''}</span>`).join('')}
-function feedback(r){const w=R.w,pace=r.sec/(r.m/1000);let t=(r.dist?`${sayT(r.sec)}. `:'')+`Tempo ${sayP(pace)}.`,d=null;
+function feedback(r){const w=R.w,pace0=r.sec/(r.m/1000),hill=r.gm&&r.m&&Math.abs(r.gm-r.m)/r.m>.03,pace=hill?r.sec/(r.gm/1000):pace0;let t=(r.dist?`${sayT(r.sec)}. `:'')+`Tempo ${sayP(pace0)}`+(hill?`, justerat för backen ${sayP(pace)}.`:'.'),d=null;
  if(w.pace){d=pace-w.pace;const ad=Math.abs(d)*r.m/1000;t+=ad<1.5?' Perfekt på målet!':d<0?` ${sayT(ad)} snabbare än målet.`:` ${sayT(ad)} långsammare än målet.`}
  r.d=d;const ds=R.res.filter(x=>x.d!=null).slice(-2).map(x=>x.d);
  if(ds.length==2&&ds.every(x=>x<-4))t+=' Du går lite för hårt, spara kraft till sista intervallerna.';
@@ -503,19 +522,19 @@ $('#r-skip').onclick=()=>{if(R.pausedAt)$('#r-pause').onclick();const s=R.st[R.i
 let stopArm=0;$('#r-stop').onclick=()=>{if(!R){close();return}if(!stopArm){stopArm=setTimeout(()=>{stopArm=0;$('#r-stop').textContent='Avsluta'},3000);$('#r-stop').textContent='Tryck igen';return}clearTimeout(stopArm);stopArm=0;$('#r-stop').textContent='Avsluta';if(R.res.length)finish();else close()};
 $('#r-voice').onclick=()=>{opt.voice=!opt.voice;LS.set('ic_opt',opt);$('#r-voice').textContent='Röst: '+(opt.voice?'på':'av');if(!opt.voice)try{speechSynthesis.cancel()}catch(e){}};
 $('#r-voice').textContent='Röst: '+(opt.voice?'på':'av');
-function close(){if(R)clearInterval(R.tm);try{CAR&&CAR.pause()}catch(e){}DK.on=false;if(G.on){const k=opt.gps;gpsOff();opt.gps=k;LS.set('ic_opt',opt)}R=null;$('#run').hidden=true;document.body.style.overflow='';try{wake&&wake.release()}catch(e){}try{speechSynthesis.cancel()}catch(e){}}
+function close(){if(R)clearInterval(R.tm);keepAlive(false);blk(false);try{CAR&&CAR.pause()}catch(e){}DK.on=false;if(G.on){const k=opt.gps;gpsOff();opt.gps=k;LS.set('ic_opt',opt)}R=null;$('#run').hidden=true;document.body.style.overflow='';try{wake&&wake.release()}catch(e){}try{speechSynthesis.cancel()}catch(e){}}
 /* Fart räknas bara på intervallarbetet: total intervallsträcka / total intervalltid */
 function stats(res){const r=res.filter(x=>x.m);if(!r.length)return null;const m=r.reduce((a,x)=>a+x.m,0),sec=r.reduce((a,x)=>a+x.sec,0),p=r.map(x=>x.sec/(x.m/1000));return{avg:sec/(m/1000),m,sec,best:Math.min(...p),worst:Math.max(...p)}}
 function dists(res,ph){ph=ph||{};const work=res.reduce((a,x)=>a+(x.m||0),0),o={warm:ph.warm||0,work,rest:ph.rest||0,cool:ph.cool||0};o.total=o.warm+o.work+o.rest+o.cool;return o}
 function distHtml(d){if(!d.total)return'';const parts=[['Uppvärmning',d.warm],['Intervaller',d.work],['Vila',d.rest],['Nedvarvning',d.cool]].filter(x=>x[1]).map(x=>`${x[0]} ${fmtKm(x[1])}`).join(' · ');return`<p class="num" style="font-size:30px;margin:14px 0 0">Total sträcka ${fmtKm(d.total)}</p><p style="margin:2px 0 0;opacity:.85">${parts}</p>`}
 const sayKm=m=>(m/1000).toFixed(2).replace('.',',')+' kilometer';
 function resTable(res,w){if(!res.some(r=>r.m))return`<p>${res.length} intervaller · ${fmt(res.reduce((a,r)=>a+r.sec,0))} arbetstid. Mät farten med varvknappen eller GPS för tempo per intervall.</p>`;return`<table><thead><tr><th>#</th><th>Tid</th><th>Distans</th><th>Tempo</th><th>km/h</th>${w.pace?'<th>Mot mål</th>':''}</tr></thead><tbody>${(res.some(r=>r.m)?res.filter(r=>r.m):res).map(r=>{const p=r.m?r.sec/(r.m/1000):0;const d=p&&w.pace?(p-w.pace)*r.m/1000:null;return`<tr><td>${r.n}</td><td>${fmt(r.sec)}</td><td>${r.m?fmtKm(r.m):'–'}</td><td>${p?fmt(p):'–'}</td><td>${p?kmh(p).toFixed(1):'–'}</td>${w.pace?`<td>${d==null?'–':(d>0?'+':d<0?'−':'±')+Math.abs(d).toFixed(0)+' s'}</td>`:''}</tr>`}).join('')}</tbody></table>`}
-function finish(){clearInterval(R.tm);try{CAR&&CAR.pause()}catch(e){}DK.on=false;recordStep();const st=stats(R.res),w=R.w,tot=(now()-R.begin-R.pauseTot)/1000,dd=dists(R.res,R.ph);
+function finish(){clearInterval(R.tm);keepAlive(false);blk(false);try{CAR&&CAR.pause()}catch(e){}DK.on=false;recordStep();const st=stats(R.res),w=R.w,tot=(now()-R.begin-R.pauseTot)/1000,dd=dists(R.res,R.ph);
  const entry={date:R.date.toLocaleString('sv-SE',{dateStyle:'medium',timeStyle:'short'}),name:w.name,w,res:R.res.map(({n,sec,m})=>({n,sec:Math.round(sec*10)/10,m})),tot,ph:{...R.ph}};
  if(R.res.length){hist.unshift(entry);LS.set('ic_hist',hist.slice(0,100))}
  speak((w.mode=='dist'&&st?`I mål! ${sayD(st.m)} på ${sayT(st.sec)}, snittempo ${sayP(st.avg)}.`:'Passet är klart. Riktigt bra jobbat!'+(st?` Snittempo på intervallerna ${sayP(st.avg)}.`:''))+(dd.total?` Total sträcka ${sayKm(dd.total)}.`:''));beep(990,.6);
  $('#run').className='done';$('#r-live').hidden=true;$('#r-fin').hidden=false;$('#r-reps').innerHTML='';
- $('#r-fin').innerHTML=`<h1 style="font-size:44px;margin-top:18px">Passet klart!</h1><p>${esc(w.name)} · total tid ${fmt(tot)}</p>${st?`<p style="margin:10px 0 0;opacity:.85">${w.mode=='dist'?'Distans':'Intervallarbete (vila räknas inte)'}: ${fmtKm(st.m)} på ${fmt(st.sec)}</p><p class="num" style="font-size:36px;margin:2px 0 0">${fmt(st.avg)}/km · ${(st.m/st.sec*3.6).toFixed(1).replace('.',',')} km/h</p><p>Spridning bästa–sämsta: ${Math.round(st.worst-st.best)} s/km${st.worst-st.best<=6?' – jämnt och fint!':''}</p>`:''}${distHtml(dd)}${R.res.length?resTable(R.res,w):'<p>Inga intervaller registrerades.</p>'}<button class="go" id="r-close" style="margin-top:18px;background:#fff;color:#18222f">Stäng</button>`;
+ $('#r-fin').innerHTML=`<h1 style="font-size:44px;margin-top:18px">Passet klart!</h1><p>${esc(w.name)} · total tid ${fmt(tot)}</p>${st?`<p style="margin:10px 0 0;opacity:.85">${w.mode=='dist'?'Distans':'Intervallarbete (vila räknas inte)'}: ${fmtKm(st.m)} på ${fmt(st.sec)}</p><p class="num" style="font-size:36px;margin:2px 0 0">${fmt(st.avg)}/km · ${(st.m/st.sec*3.6).toFixed(1).replace('.',',')} km/h</p><p>Spridning bästa–sämsta: ${Math.round(st.worst-st.best)} s/km${st.worst-st.best<=6?' – jämnt och fint!':''}</p>`:''}${G.on&&G.up>=5?`<p>Stigning: ${Math.round(G.up)} höjdmeter${w.mode=='dist'&&R.res[0]&&R.res[0].gm&&Math.abs(R.res[0].gm-R.res[0].m)/R.res[0].m>.02?` · lutningsjusterad fart ${fmt(R.res[0].sec/(R.res[0].gm/1000))}/km`:''}</p>`:''}${distHtml(dd)}${R.res.length?resTable(R.res,w):'<p>Inga intervaller registrerades.</p>'}<button class="go" id="r-close" style="margin-top:18px;background:#fff;color:#18222f">Stäng</button>`;
  $('#r-close').onclick=close;R.tm=null;const rr=R;R=null;rr.done=1}
 $('#start').onclick=start;
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&R)lockWake()});
@@ -596,19 +615,22 @@ renderPresets();dmRender();
 /* Coachning under distansen */
 function dmCoach(s,e){const w=R.w,d=repDist(),P=w.pace,T=performance.now();
  if(!R.trk)R.trk=[];if(!R.trk.length||e-R.trk[R.trk.length-1][0]>=1)R.trk.push([e,d]);while(R.trk.length>40)R.trk.shift();
- const exp=e*1000/P,ahead=Math.round((d-exp)*P/1000);R.ahead=ahead;
- let cp=0;const old=R.trk.find(x=>e-x[0]<=22&&e-x[0]>=12);if(old&&d-old[1]>=25)cp=(e-old[0])/((d-old[1])/1000);else if(!G.on&&R.live)cp=1000/R.live;R.cp=cp;
+ const gd=G.on&&G.gad-R.g0>0?G.gad-R.g0:d,exp=e*1000/P,ahead=Math.round((gd-exp)*P/1000);R.ahead=ahead;const hf=G.on?gapF(G.grade):1;
+ let cp=0;const old=R.trk.find(x=>e-x[0]<=35&&e-x[0]>=20);if(old&&d-old[1]>=25)cp=(e-old[0])/((d-old[1])/1000);else if(!G.on&&R.live)cp=1000/R.live;R.cp=cp;
  const busy=DK.sp||(T-(R.lastSay||0)<9000);const say=t=>{R.lastSay=T;speak(t)};
  const km=Math.floor(d/1000);if(km>(R.km||0)&&d<s.dist-150){const kt=e-(R.kmE||0);R.km=km;R.kmE=e;say(`${km} kilometer. ${sayT(kt)}. `+(Math.abs(ahead)<3?'Precis enligt plan.':ahead>0?`${ahead} sekunder före plan.`:`${-ahead} sekunder efter plan.`));R.lastC=T;return}
  const left=s.dist-d;
  if(s.dist>=1500&&left<=500&&left>150&&once('500')){say('500 meter kvar. '+(w.walk?'Håll takten!':ahead<-3?'Öka nu, du kan ta igen det!':'Håll farten, starkt!'));return}
  if(left<=100&&once('100')){say(w.walk?'Hundra meter kvar, snart i mål!':'Hundra meter kvar, spurta!');return}
  if(d>=s.dist/2&&s.dist>=2000&&once('half')&&!busy){say('Halvvägs! '+(Math.abs(ahead)<3?'Precis enligt plan.':ahead>0?`${ahead} sekunder före.`:`${-ahead} sekunder efter.`));return}
- if(busy||e<30||!cp||left<=150)return;
+ if(G.on&&!busy){const gr=G.grade;if(gr>=4&&R.hill!='up'){R.hill='up';R.lastC=T;say(w.walk?'Uppför – håll ansträngningen, inte takten.':'Uppför – håll ansträngningen, inte farten.');return}
+  if(gr<=-4&&R.hill!='down'){R.hill='down';R.lastC=T;say(w.walk?'Utför – ta det lugnt och spara knäna.':'Utför – låt det rulla, spara benen.');return}if(Math.abs(gr)<1.5)R.hill=null}
+ if(busy||e<60||!cp||left<=150)return;
  /* Styrfart: målfarten, justerad så att ett underskott/överskott jämnas ut över resten av loppet (högst ±10 s/km) */
- const remKm=Math.max(left/1000,.3),adj=Math.max(-10,Math.min(10,ahead/Math.max(remKm,2))),steer=P+adj,dev=cp-steer,tol=Math.max(5,P*.02);
- const typ=dev>tol?'up':dev<-tol?'down':'ok',same=typ==R.lastTyp,gap=T-(R.lastC||0);
- if(typ!='ok'&&gap<(same?(w.walk?90000:45000):20000))return;if(typ=='ok'&&gap<(R.lastTyp=='ok'?120000:30000))return;
+ const remKm=Math.max(left/1000,.3),adj=Math.max(-10,Math.min(10,ahead/Math.max(remKm,2))),steer=(P+adj)*hf,dev=cp-steer,tol=Math.max(8,P*.04);
+ const typ0=dev>tol?'up':dev<-tol?'down':'ok',typ=G.on&&((typ0=='up'&&G.grade>1)||(typ0=='down'&&G.grade<-1))?'ok':typ0,same=typ==R.lastTyp,gap=T-(R.lastC||0);
+ if(typ!=R.pend){R.pend=typ;R.pendT=T;return}if(T-R.pendT<20000)return;
+ if(typ!='ok'&&gap<(same?(w.walk?210000:150000):60000))return;if(typ=='ok'&&gap<(R.lastTyp=='ok'?300000:60000))return;
  R.lastC=T;R.lastTyp=typ;
  if(w.walk){say(typ=='up'?`Öka takten lite. Du går i ${kmhS(cp)} kilometer i timmen, målet är ${kmhS(P)}.`:typ=='down'?`Lite lugnare. Du går i ${kmhS(cp)} kilometer i timmen.`:ahead<-5?'Bra takt, nu tar du in tid.':'Perfekt takt, fortsätt så!');return}
  if(typ=='up')say(`Öka lite. Du springer i ${fmt(cp)}`+(ahead<-5?`, sikta på ${fmt(steer)} så tar du igen tiden.`:`, målet är ${fmt(P)}.`));

@@ -35,6 +35,8 @@ label{display:block;font-size:13px;color:var(--mut);font-weight:600}
 @media(max-width:619px){.wide{grid-column:1/-1}.pair{grid-template-columns:minmax(0,1fr)!important}.pair>b{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
+<div id="gpswait" hidden><div class="gwbox"><div class="gwdot"></div><h2>Väntar på GPS</h2><p id="gw-t">Söker GPS-signal…</p><p class="mut">Passet startar automatiskt när positionen är säker, så att ingen sträcka tappas. Stå gärna still utomhus en liten stund.</p><div class="row"><button class="vbtn vmain" id="gw-go">Starta ändå</button><button class="vbtn" id="gw-x">Avbryt</button></div></div></div>
+
 
 <style>
 .top{background:radial-gradient(120% 140% at 100% 0,rgba(238,90,69,.35),transparent 55%),linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;padding:22px max(5vw,16px) 0}
@@ -180,6 +182,7 @@ table{width:100%;border-collapse:collapse;margin-top:10px;font-variant-numeric:t
 td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 td:first-child,th:first-child{text-align:left}
 th{font-size:13px;color:var(--mut);font-weight:600}
+#gpswait{position:fixed;inset:0;z-index:60;background:rgba(10,14,20,.72);display:flex;align-items:center;justify-content:center;padding:20px}#gpswait[hidden]{display:none}.gwbox{background:var(--card);color:var(--ink);border-radius:18px;padding:22px 20px;max-width:380px;width:100%;text-align:center}.gwbox h2{margin:8px 0 6px}.gwbox p{margin:6px 0}.gwbox .row{margin-top:14px}.gwdot{width:18px;height:18px;border-radius:50%;background:var(--red);margin:0 auto;animation:gwp 1.2s ease-in-out infinite}@keyframes gwp{0%,100%{transform:scale(.7);opacity:.5}50%{transform:scale(1.2);opacity:1}}.cal{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}.cal input{width:110px;font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:inherit}.cal button{min-height:44px}
 .appcard{margin-top:16px}.appcard h2{margin-top:0}.vbtn{font:inherit;font-size:16px;min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:inherit;padding:0 14px;font-weight:600;flex:1}.vbtn.vmain{background:var(--red);border-color:var(--red);color:#fff}.vbtn[hidden]{display:none}
 </style>
 
@@ -268,7 +271,7 @@ function tp(inp){const step=+inp.dataset.step||5,E=inp.dataset.empty!=null,S=inp
 $$('[data-tp]').forEach(tp);
 const sayP=p=>{p=Math.round(p);const m=Math.floor(p/60),r=p%60;return r?`${m} minuter och ${r} sekunder per kilometer`:`${m} minuter per kilometer`};
 const kmh=p=>p>0?(3600/p):0;
-const fmtKm=m=>m>=1000?(m/1000).toLocaleString('sv-SE',{maximumFractionDigits:2})+' km':Math.round(m)+' m';
+const fmtKm=m=>m>=1000?(Math.round(m)/1000).toLocaleString('sv-SE',{maximumFractionDigits:3})+' km':Math.round(m)+' m';
 
 const LV={nyb:'Lunka',mot:'Jogga',lop:'Springa'};
 const KIND={wjap:'Japansk intervallgång',wmeal:'Promenad efter maten',v44:'Långa VO₂max-intervaller',l8:'Långa tröskelintervaller',s3015:'Korta intervaller 30/15',s4515:'Korta intervaller 45/15',s1515:'Korta intervaller 15/15',b102030:'10-20-30'};
@@ -500,7 +503,17 @@ let R=null;
 /* Passtid från väggklockan: den fortsätter gå även om telefonen går ner i viloläge (performance.now kan stanna då) */
 let _nowL=0;const now=()=>{const t=Date.now();if(t>_nowL)_nowL=t;return _nowL};
 const el=()=>((R.pausedAt||now())-R.t0)/1000;
-function start(w0){const W=w0&&w0.mode?w0:(readForm(),{...cur});ensureAudio();apInit();loadBells();audioSession('ambient');const st=buildSteps(W);if(!st.length)return;
+/* Start: i lägen med GPS väntar appen på en säker position innan klockan startar – annars tappas de första 50–100 metrarna */
+function gpsReady(){return G.on&&GF.o&&G.last&&Date.now()-G.t<5000&&G.acc!=null&&G.acc<=20}
+let gpsWaitT=null;
+function start(w0){const W=w0&&w0.mode?w0:(readForm(),{...cur});
+ if(!(opt.gps||W.mode=='dist'||W.mode=='free')||gpsReady())return start0(W);
+ ensureAudio();unlockSpeech();if(!G.on)gpsOn();const box=$('#gpswait');box.hidden=false;
+ const upd=()=>{$('#gw-t').textContent=G.err&&/blockerad|stöds inte/.test(G.err)?G.err:G.acc!=null?`Söker exakt position… (±${Math.round(G.acc)} m)`:'Söker GPS-signal…'};upd();
+ const go=()=>{clearInterval(gpsWaitT);gpsWaitT=null;box.hidden=true;start0(W)};
+ $('#gw-go').onclick=go;$('#gw-x').onclick=()=>{clearInterval(gpsWaitT);gpsWaitT=null;box.hidden=true};
+ clearInterval(gpsWaitT);let ok=0;gpsWaitT=setInterval(()=>{upd();ok=gpsReady()?ok+1:0;if(ok>=4)go()},500)}
+function start0(W){ensureAudio();apInit();loadBells();audioSession('ambient');const st=buildSteps(W);if(!st.length)return;
  R={ph:{},w:W,st,i:-1,t0:0,pausedAt:0,fired:{},res:[],fb:'',begin:now(),pauseTot:0,date:new Date()};
  unlockSpeech();G.up=0;G.down=0;G.aRef=null;G.pts=[];G.demUp=null;lockWake();keepAlive(opt.scr=='off');updWake();if((opt.gps||W.mode=='dist'||W.mode=='free')&&!G.on)gpsOn();$('#run').hidden=false;$('#r-live').hidden=false;$('#r-fin').hidden=true;document.body.style.overflow='hidden';$('#r-reps').innerHTML='';
  beep(880,.3);next();R.tm=setInterval(tick,100)}
@@ -605,7 +618,7 @@ function makeGF(){
  function toXY(la,lo){const o=F.o;return[(lo-o.lo)*D2R*6371000*Math.cos(o.la*D2R),(la-o.la)*D2R*6371000]}
  F.add=function(t,la,lo,acc,spd,hdg,paused){
   acc=Math.max(3,acc||10);
-  if(!F.o){if(acc>25)return 0;F.o={la,lo};F.x=[0,0,0,0];F.P=[acc*acc,0,0,4,acc*acc,0,0,4];F.t=t;F.cp=[0,0];return 0}
+  if(!F.o){if(acc>25)return 0;F.o={la,lo};F.ls=spd!=null&&spd>=0?spd:null;F.x=[0,0,0,0];F.P=[acc*acc,0,0,4,acc*acc,0,0,4];F.t=t;F.cp=[0,0];return 0}
   const [mx,my]=toXY(la,lo);let dt=(t-F.t)/1000;if(dt<=0)return 0;
   // dopplersträcka för intervallet räknas alltid (även om positionen sorteras bort som utliggare)
   const hasS=spd!=null&&spd>=0,sOK=hasS&&F.ls!=null&&dt<=5,sInc=sOK?(F.ls+spd)/2*dt:null;F.ls=hasS?spd:null;
@@ -639,17 +652,20 @@ function makeGF(){
 let GF=makeGF();
 function onPos(p){const c=p.coords;G.err='';const pt={t:p.timestamp,la:c.latitude,lo:c.longitude},good=c.accuracy<=35;
  if(good&&c.altitude!=null&&(c.altitudeAccuracy==null||c.altitudeAccuracy<=25)){G.alt=G.alt==null?c.altitude:G.alt*.8+c.altitude*.2;if(G.aRef==null)G.aRef=G.alt;if(G.alt-G.aRef>2){G.up+=G.alt-G.aRef;G.aRef=G.alt}else if(G.aRef-G.alt>2){G.down+=G.aRef-G.alt;G.aRef=G.alt}}
- const d=GF.add(pt.t,pt.la,pt.lo,c.accuracy,c.speed,c.heading,!!(R&&R.pausedAt));
+ G.acc=c.accuracy;const d=GF.add(pt.t,pt.la,pt.lo,c.accuracy,c.speed,c.heading,!!(R&&R.pausedAt))*(opt.cal||1);
  if(G.last){const dt=(pt.t-G.last.t)/1000;if(dt>0){if(d>0){G.dist+=d;G.gad+=d*gapF(G.grade);if(!G.pts)G.pts=[];if(!G.pts.length||G.dist-G.pts[G.pts.length-1].d>=20){G.pts.push({d:G.dist,la:pt.la,lo:pt.lo,e:null});if(G.pts.length>4000)G.pts.splice(0,1000)}}
   const dg=demGrade();if(dg!=null)G.grade=G.grade*.5+dg*.5;else if(G.alt!=null){G.trk.push([G.dist,G.alt]);while(G.trk.length&&G.dist-G.trk[0][0]>200)G.trk.shift();const o=G.trk.find(x=>G.dist-x[0]<=120);if(o&&G.dist-o[0]>=50){const gr=Math.max(-15,Math.min(15,(G.alt-o[1])/(G.dist-o[0])*100));G.grade=G.grade*.5+gr*.5}}
   const v=c.speed!=null&&c.speed>=0?c.speed:d/dt;G.sp=G.sp?G.sp*.6+v*.4:v}}
  if(good||!G.last)G.last=pt;G.t=Date.now()}
 function gpsOn(){GF=makeGF();G.err='Söker GPS-signal…';G.sp=0;G.last=null;G.alt=null;G.trk=[];G.grade=0;G.aRef=null;try{if(!navigator.geolocation)throw 0;G.on=true;G.id=navigator.geolocation.watchPosition(onPos,e=>{if(e.code==1){G.err='GPS är blockerad här – använd varvknappen.';gpsOff()}else G.err='Söker GPS-signal…'},{enableHighAccuracy:true,maximumAge:0,timeout:20000})}catch(e){G.on=false;G.err='GPS stöds inte här – använd varvknappen.'}updGps()}
+let gpsIdle=null;function gpsWarm(){if(!G.on)gpsOn();clearTimeout(gpsIdle);gpsIdle=setTimeout(()=>{if(!R&&G.on&&!opt.gps)gpsOff()},600000)}
 function gpsOff(){try{if(G.id!=null)navigator.geolocation.clearWatch(G.id)}catch(e){}G.id=null;G.on=false;updGps()}
 function updGps(){$('#r-gps').textContent='GPS: '+(G.on?'på':'av');opt.gps=G.on;LS.set('ic_opt',opt)}
 $('#r-wake').onclick=()=>{opt.scr=({on:'black',black:'off',off:'on'})[opt.scr];LS.set('ic_opt',opt);updWake();lockWake();keepAlive(opt.scr=='off')};
 $('#run').addEventListener('pointerdown',()=>{if(R)R.touch=performance.now()});
 $('#blk').addEventListener('click',()=>{const T=performance.now();if(T-blkTap<450){blk(false);blkTap=0}else blkTap=T});
+$('#d-open')&&$('#d-open').addEventListener('click',()=>gpsWarm());
+setTimeout(()=>{try{if(hist.some(h=>h.w&&(h.w.mode=='dist'||h.w.mode=='free')))gpsWarm()}catch(e){}},1500);
 $('#r-gps').onclick=()=>{G.on?(gpsOff(),G.err=''):gpsOn();if(R)renderTime()};
 function addRes(r){R.res.push(r);renderReps()}
 function renderReps(){const N=(R.w.sets||1)*R.w.reps;$('#r-reps').innerHTML=`<span>${R.res.length} av ${N} klara</span>`+R.res.filter(r=>r.m).map(r=>`<span>${r.n}: ${fmt(r.sec)}${r.m?' · '+fmt(r.sec/(r.m/1000))+'/km · '+(r.m/r.sec*3.6).toFixed(1).replace('.',',')+' km/h':''}</span>`).join('')}
@@ -675,7 +691,7 @@ const sayKm=m=>(m/1000).toFixed(2).replace('.',',')+' kilometer';
 function resTable(res,w){if(!res.some(r=>r.m))return`<p>${res.length} intervaller · ${fmt(res.reduce((a,r)=>a+r.sec,0))} arbetstid. Mät farten med varvknappen eller GPS för tempo per intervall.</p>`;return`<table><thead><tr><th>#</th><th>Tid</th><th>Distans</th><th>Tempo</th><th>km/h</th>${w.pace?'<th>Mot mål</th>':''}</tr></thead><tbody>${(res.some(r=>r.m)?res.filter(r=>r.m):res).map(r=>{const p=r.m?r.sec/(r.m/1000):0;const d=p&&w.pace?(p-w.pace)*r.m/1000:null;return`<tr><td>${r.n}</td><td>${fmt(r.sec)}</td><td>${r.m?fmtKm(r.m):'–'}</td><td>${p?fmt(p):'–'}</td><td>${p?kmh(p).toFixed(1):'–'}</td>${w.pace?`<td>${d==null?'–':(d>0?'+':d<0?'−':'±')+Math.abs(d).toFixed(0)+' s'}</td>`:''}</tr>`}).join('')}</tbody></table>`}
 function finish(){clearInterval(R.tm);keepAlive(false);blk(false);carOff();DK.on=false;recordStep();const st=stats(R.res),w=R.w,tot=(now()-R.begin-R.pauseTot)/1000,dd=dists(R.res,R.ph);
  const entry={iso:R.date.toISOString(),type:typeLabel(w),lvl,age:(()=>{const a=ageYears();return a==null?null:Math.floor(a)})(),up:G.on&&G.alt!=null?Math.round(G.up):null,down:G.on&&G.alt!=null?Math.round(G.down):null,gm:R.res.reduce((a,x)=>a+(x.gm||0),0)||null,date:R.date.toLocaleString('sv-SE',{dateStyle:'medium',timeStyle:'short'}),name:w.name,w,res:R.res.map(({n,sec,m,splits})=>({n,sec:Math.round(sec*10)/10,m,...(splits?{splits}:{})})),tot,ph:{...R.ph}};
- if(G.last){entry.loc=[+G.last.la.toFixed(3),+G.last.lo.toFixed(3)];opt.home=entry.loc;LS.set('ic_opt',opt)}if(R.res.length){hist.unshift(entry);LS.set('ic_hist',hist.slice(0,5000));if(G.last)fetchWx(entry,G.last.la,G.last.lo);if(G.pts&&G.pts.length>3)demRefine(entry,R.res)}
+ entry.cal=opt.cal||1;if(G.last){entry.loc=[+G.last.la.toFixed(3),+G.last.lo.toFixed(3)];opt.home=entry.loc;LS.set('ic_opt',opt)}if(R.res.length){hist.unshift(entry);LS.set('ic_hist',hist.slice(0,5000));if(G.last)fetchWx(entry,G.last.la,G.last.lo);if(G.pts&&G.pts.length>3)demRefine(entry,R.res)}
  speak(((w.mode=='free'||w.mode=='dist')&&st?finSay(w,st):['Klart! Grymt jobbat!','Där satt det! Starkt pass!','Klart! Det där var starkt.'][Math.floor(Math.random()*3)]+(st?` Snittempo ${sayP(st.avg)}.`:'')));beep(990,.6);
  $('#run').className='done';$('#r-live').hidden=true;$('#r-fin').hidden=false;$('#r-reps').innerHTML='';
  $('#r-fin').innerHTML=`<h1 style="font-size:44px;margin-top:18px">Passet klart!</h1><p>${esc(w.name)} · total tid ${fmt(tot)}</p>${st?`<p style="margin:10px 0 0;opacity:.85">${w.mode=='dist'||w.mode=='free'?'Distans':'Intervallarbete (vila räknas inte)'}: ${fmtKm(st.m)} på ${fmt(st.sec)}</p><p class="num" style="font-size:36px;margin:2px 0 0">${fmt(st.avg)}/km · ${(st.m/st.sec*3.6).toFixed(1).replace('.',',')} km/h</p>${(()=>{let b=st.best,wo=st.worst;const sp=(w.mode=='dist'||w.mode=='free')&&R.res[0]&&R.res[0].splits?R.res[0].splits.filter(z=>z.m>=500).map(z=>z.sec/(z.m/1000)):null;if(sp){if(sp.length<2)return'';b=Math.min(...sp);wo=Math.max(...sp)}return`<p>Spridning snabbaste–långsammaste ${sp?'kilometer':'intervall'}: ${Math.round(wo-b)} s/km${wo-b<=6?' – jämnt och fint!':''}</p>`})()}`:''}${G.on&&G.up>=5?`<p>Stigning: ${Math.round(G.up)} höjdmeter${w.mode=='dist'&&R.res[0]&&R.res[0].gm&&Math.abs(R.res[0].gm-R.res[0].m)/R.res[0].m>.02?` · lutningsjusterad fart ${fmt(R.res[0].sec/(R.res[0].gm/1000))}/km`:''}</p>`:''}<div id="fin-spl">${R.res[0]&&R.res[0].splits?splitTable(R.res[0].splits,w):''}</div>${distHtml(dd)}${R.res.length&&w.mode!='free'?resTable(R.res,w):(w.mode=='free'?'':'<p>Inga intervaller registrerades.</p>')}<button class="go" id="r-close" style="margin-top:18px;background:#fff;color:#18222f">Stäng</button>`;
@@ -842,7 +858,18 @@ function logDetail(h,i){const s=stats(h.res),dd=dists(h.res,h.ph),w=h.w||{},sp=h
  row('Väder',h.wx?wxTxt(h.wx)+(h.wx.est?' <span class="mut">(timvärde, uppskattad plats)</span>':''):(h.iso&&Date.now()-new Date(h.iso)<600000?'hämtas…':''));
  row('Nivå',h.lvl||h.age?(h.lvl?({nyb:'Lunka',mot:'Jogga',lop:'Springa'})[h.lvl]:'')+(h.age?`${h.lvl?', ':''}${h.age} år`:''):'');
  const ph=[['Uppvärmning',dd.warm],['Vila',dd.rest],['Nedvarvning',dd.cool]].filter(x=>x[1]).map(x=>`${x[0]} ${fmtKm(x[1])}`).join(' · ');row('Övrigt',ph);
- return`<div class="lgrid">${rows.join('')}</div>${sp?`<p style="margin:12px 0 0">${esc(splitLine(sp))}</p>`+splitTable(sp,w):''}${h.res.some(r=>r.m)&&w.mode!='dist'&&w.mode!='free'?resTable(h.res,w):''}<div class="row"><button class="logdel" data-del="${i}">Ta bort passet</button></div>`}
+ return`<div class="lgrid">${rows.join('')}</div>${sp?`<p style="margin:12px 0 0">${esc(splitLine(sp))}</p>`+splitTable(sp,w):''}${h.res.some(r=>r.m)&&w.mode!='dist'&&w.mode!='free'?resTable(h.res,w):''}${(w.mode=='dist'||w.mode=='free')&&s?calHtml(h,i,s):''}<div class="row"><button class="logdel" data-del="${i}">Ta bort passet</button></div>`}
+/* Kalibrering: ange vad klockan visade – appen lär sig telefonens avvikelse och rättar framtida pass */
+function calHtml(h,i,s){const km=x=>(x/1000).toLocaleString('sv-SE',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const d=h.watchM?Math.round(s.m-h.watchM):null;
+ return`<div class="cal"><span>Klockan visade</span><input inputmode="decimal" data-calin="${i}" placeholder="t ex ${km(s.m)}" value="${h.watchM?km(h.watchM):''}"><span>km</span><button class="vbtn" data-calok="${i}">Spara</button></div><p class="mut" style="margin:6px 0 0">${h.watchM?`Appen: ${d>0?'+':''}${d} m mot klockan. `:''}${opt.cal&&Math.abs(opt.cal-1)>.0005?`Kalibrering just nu: ${((opt.cal-1)*100).toFixed(1).replace('.',',')} %.`:'Ange klockans sträcka så justeras appen.'}</p>`}
+function calUpdate(){const L=hist.filter(h=>h.watchM&&h.res&&h.res[0]&&h.res[0].m).slice(0,6).map(h=>{const m=h.res.reduce((a,r)=>a+(r.m||0),0)/(h.cal||1);return{r:h.watchM/m,w:Math.min(1,m/3000)}}).filter(x=>x.r>.8&&x.r<1.2);
+ if(!L.length){delete opt.cal;LS.set('ic_opt',opt);return}
+ /* viktat medelvärde (längre pass väger tyngre), med största avvikaren bortplockad när det finns flera */
+ let A=L.slice();if(A.length>=4){const m=A.reduce((a,x)=>a+x.r,0)/A.length;A.sort((a,b)=>Math.abs(b.r-m)-Math.abs(a.r-m));A=A.slice(1)}
+ const W=A.reduce((a,x)=>a+x.w,0);opt.cal=Math.max(.85,Math.min(1.15,A.reduce((a,x)=>a+x.r*x.w,0)/W));LS.set('ic_opt',opt)}
+$('#log').addEventListener('click',e=>{const b=e.target.closest('[data-calok]');if(!b)return;e.stopPropagation();const i=+b.dataset.calok,inp=$(`[data-calin="${i}"]`),v=parseFloat(String(inp.value).replace(',','.').replace(/[^0-9.]/g,''));
+ const h=hist[i];if(!h)return;if(!v){delete h.watchM}else{h.watchM=Math.round(v<100?v*1000:v)}LS.set('ic_hist',hist.slice(0,5000));calUpdate();renderLog();const o=$(`[data-calin="${i}"]`);if(o){const dt=o.closest('details');if(dt)dt.open=true}},true);
 /* Gamla pass: fyll i det som går i efterhand – datum, typ, nivå, ålder och historiskt väder (Open-Meteo) */
 const SVM={jan:0,feb:1,mar:2,apr:3,maj:4,jun:5,jul:6,aug:7,sep:8,okt:9,nov:10,dec:11};
 function parseSvDate(t){const m=String(t||'').match(/(\d{1,2})\s+([a-zåä]+)\.?\s+(\d{4})(?:\s+kl\.)?\s+(\d{1,2})[:.](\d{2})/i);if(!m)return null;const mo=SVM[m[2].slice(0,3).toLowerCase()];if(mo==null)return null;return new Date(+m[3],mo,+m[1],+m[4],+m[5])}
@@ -857,7 +884,7 @@ let wxBusy=0;async function backfillWx(){if(wxBusy)return;wxBusy=1;try{const nee
   try{const j=await (await fetch(url)).json(),H=j.hourly;if(!H||!H.time){h.wxNo=1;continue}const i=Math.min(H.time.length-1,d.getUTCHours());
    if(H.temperature_2m[i]==null){h.wxNo=1;continue}h.wx={t:H.temperature_2m[i],f:H.apparent_temperature[i],h:H.relative_humidity_2m[i],p:H.precipitation[i],c:H.weather_code[i],w:H.wind_speed_10m[i],g:H.wind_gusts_10m[i],est:!h.loc}}catch(e){break}}
  LS.set('ic_hist',hist.slice(0,5000));if(!$('#v-log').hidden)renderLog()}finally{wxBusy=0}}
-function renderLog(){migrateHist();setTimeout(backfillWx,300);$('#log').innerHTML=hist.length?'<div class="card loglist">'+hist.map((h,i)=>{const s=stats(h.res),dd=dists(h.res,h.ph);return`<details class="logd"><summary><span class="ld">${esc(logDate(h))}</span><span class="lt">${esc(h.type||typeLabel(h.w)||h.name)}</span><span class="lm">${dd.total&&!(h.w&&h.w.mode=='dist')?fmtKm(dd.total)+' · ':''}${fmt(h.tot)}</span></summary>${logDetail(h,i)}</details>`}).join('')+'</div>':'<div class="card"><h2>Inga pass än</h2><p class="mut">Kör ditt första pass så hamnar resultatet här.</p></div>';$('#clr').hidden=!hist.length}
+function renderLog(){const OPEN=new Set([...document.querySelectorAll('#log details[open]')].map(d=>d.dataset.i));migrateHist();setTimeout(backfillWx,300);$('#log').innerHTML=hist.length?'<div class="card loglist">'+hist.map((h,i)=>{const s=stats(h.res),dd=dists(h.res,h.ph);return`<details class="logd" data-i="${i}"${OPEN.has(String(i))?' open':''}><summary><span class="ld">${esc(logDate(h))}</span><span class="lt">${esc(h.type||typeLabel(h.w)||h.name)}</span><span class="lm">${dd.total&&!(h.w&&h.w.mode=='dist')?fmtKm(dd.total)+' · ':''}${fmt(h.tot)}</span></summary>${logDetail(h,i)}</details>`}).join('')+'</div>':'<div class="card"><h2>Inga pass än</h2><p class="mut">Kör ditt första pass så hamnar resultatet här.</p></div>';$('#clr').hidden=!hist.length}
 $('#log').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;if(!b.dataset.arm){const o=b.textContent;b.dataset.arm=1;b.textContent='Tryck igen för att ta bort';b.classList.add('arm');setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent=o;b.classList.remove('arm')}},3000);return}
  hist.splice(+b.dataset.del,1);LS.set('ic_hist',hist);renderLog()});
 let clrArm=0;$('#clr').onclick=()=>{if(!clrArm){clrArm=setTimeout(()=>{clrArm=0;$('#clr').textContent='Rensa loggen'},3000);$('#clr').textContent='Tryck igen för att rensa';return}clearTimeout(clrArm);clrArm=0;hist=[];LS.set('ic_hist',hist);$('#clr').textContent='Rensa loggen';renderLog()};
